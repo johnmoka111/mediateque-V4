@@ -17,11 +17,11 @@
 
     <div class="w-full max-w-sm bg-white/80 border border-white shadow-2xl rounded-[3.5rem] p-12 backdrop-blur-3xl relative z-10 transition-all duration-500">
         <div class="text-center mb-10">
-            <div class="w-20 h-20 bg-indigo-600 rounded-[2rem] flex items-center justify-center mx-auto mb-6 shadow-xl shadow-indigo-100 rotate-3">
-                <img src="assets/logo.png" class="h-10 w-auto brightness-0 invert" alt="ECKA Logo">
+            <div class="mb-6">
+                <img src="assets/logo.png" class="h-16 w-auto mx-auto object-contain">
             </div>
-            <h1 class="text-2xl font-black text-gray-900 uppercase tracking-tighter mb-1">Kwetu Art</h1>
-            <p class="text-[9px] font-black text-indigo-400 uppercase tracking-[0.3em]">Mediatech Room Logic</p>
+            <h1 class="text-3xl font-black text-gray-900 tracking-tighter uppercase leading-none mb-2 italic">Médiathèque</h1>
+            <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest italic">Gestion d'Accès & Monitoring</p>
         </div>
 
         <form action="post-login" method="POST" class="space-y-8">

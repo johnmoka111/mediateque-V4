@@ -1,334 +1,323 @@
 <!DOCTYPE html>
-<html lang="fr" class="h-full bg-gray-50">
+<html lang="fr" class="h-full bg-slate-50">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard | MEDIATECH ROOM</title>
+    <title>Dashboard | ECKA. MEDIATECH</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@100;400;700;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&display=swap" rel="stylesheet">
     <style>
-        body { font-family: 'Outfit', sans-serif; }
-        .glass-card { background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.3); }
+        body { font-family: 'Outfit', sans-serif; -webkit-font-smoothing: antialiased; background: #f8fafc; }
+        .card { border: 1px solid #e2e8f0; border-radius: 1.5rem; background: white; }
+        /* Safe Area support is now handled via Tailwind env() classes */
     </style>
 </head>
-<body class="h-full font-sans text-gray-900 bg-gray-50/50">
-<div class="min-h-full">
-    <!-- Navbar -->
-    <nav class="sticky top-0 bg-white/80 backdrop-blur-xl border-b border-gray-100 z-50">
-        <div class="mx-auto max-w-7xl px-6 lg:px-8 flex h-20 items-center justify-between">
-            <div class="flex items-center group cursor-pointer" onclick="window.location.reload()">
-                <div class="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-200 group-hover:rotate-12 transition-transform">
-                    <img src="assets/logo.png" class="h-6 w-auto brightness-0 invert" alt="ECKA">
-                </div>
-                <div class="ml-4">
-                    <span class="block text-sm font-black text-gray-900 uppercase tracking-widest leading-none">MEDIATECH</span>
-                    <span class="block text-[8px] font-bold text-gray-400 uppercase tracking-[0.2em] mt-1">Room Management</span>
+<body class="h-full italic">
+
+    <!-- Premium Header -->
+    <header class="bg-white border-b border-gray-100 sticky top-0 z-50">
+        <div class="mx-auto max-w-7xl px-6 h-20 flex items-center justify-between">
+            <div class="flex items-center space-x-4">
+                <img src="assets/logo.png" class="h-10 w-auto object-contain">
+                <div>
+                    <h1 class="text-sm font-black uppercase tracking-widest leading-none">Médiathèque Centre</h1>
+                    <p class="text-[8px] font-bold text-gray-400 uppercase tracking-[0.2em] mt-1 italic">Gestion Administrative</p>
                 </div>
             </div>
             
-            <div class="hidden md:flex items-center space-x-1 p-1 bg-gray-100 rounded-2xl">
-                <a href="dashboard" class="bg-white text-indigo-600 px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest shadow-sm">
-                    <span class="flex items-center"><svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg> Dashboard</span>
-                </a>
-                <a href="members-list" class="text-gray-500 hover:text-indigo-600 px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all">Membres</a>
-                <a href="manage-machines" class="text-gray-500 hover:text-indigo-600 px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all">Machines</a>
-                <a href="reports" class="text-gray-500 hover:text-indigo-600 px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all">Stats</a>
-            </div>
+            <nav class="hidden md:flex items-center space-x-8 text-[9px] font-black uppercase tracking-widest text-gray-400">
+                <a href="dashboard" class="text-indigo-600">Vue d'ensemble</a>
+                <a href="members-list" class="hover:text-indigo-600 transition-colors">Membres</a>
+                <a href="manage-machines" class="hover:text-indigo-600 transition-colors">Postes</a>
+                <a href="library" class="hover:text-indigo-600 transition-colors">Bibliothèque</a>
+                <a href="reports" class="hover:text-indigo-600 transition-colors">Analytique</a>
+                <?php if($_SESSION['role'] === 'SuperAdmin'): ?>
+                <a href="audit-logs" class="hover:text-red-500 transition-colors text-red-400">Audit</a>
+                <?php endif; ?>
+            </nav>
 
             <div class="flex items-center space-x-4">
-                <a href="scan" target="_blank" class="hidden sm:flex items-center bg-indigo-600 text-white px-6 py-3 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] shadow-xl shadow-indigo-100 hover:scale-105 active:scale-95 transition-all">
-                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m0 11v1m8-5h-1M4 8h-1m3.181-3.181l-.707-.707m12.728 12.728l-.707-.707M6.343 17.657l-.707.707M17.657 6.343l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg> SCANNER QR
-                </a>
-                <a href="logout" class="p-3 text-gray-400 hover:text-rose-500 transition-colors">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
-                </a>
+                <a href="scan" target="_blank" class="hidden sm:flex px-5 py-2.5 bg-slate-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest italic shadow-xl shadow-slate-200">Lancer le Scan</a>
+                <a href="logout" class="p-2.5 text-gray-400 hover:text-red-600 transition-colors"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg></a>
             </div>
         </div>
-    </nav>
+    </header>
 
-    <main class="mx-auto max-w-7xl px-6 lg:px-8 py-12">
-        <!-- Stats Row -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
-            <div class="bg-white p-8 rounded-[2.5rem] border border-gray-100 shadow-sm">
-                <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-4">Total Adhérents</p>
-                <div class="flex items-end justify-between">
-                    <h3 class="text-5xl font-black text-gray-900 leading-none"><?php echo $total_members; ?></h3>
-                    <div class="p-3 bg-indigo-50 text-indigo-600 rounded-2xl"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg></div>
-                </div>
-            </div>
-            <div class="bg-white p-8 rounded-[2.5rem] border border-gray-100 shadow-sm">
-                <p class="text-[10px] font-black text-amber-500 uppercase tracking-widest mb-4">Étudiants Actifs</p>
-                <div class="flex items-end justify-between">
-                    <h3 class="text-5xl font-black text-gray-900 leading-none"><?php echo $stats_cats['Étudiant'] ?? 0; ?></h3>
-                    <div class="p-3 bg-amber-50 text-amber-600 rounded-2xl"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.168.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg></div>
-                </div>
-            </div>
-            <div class="bg-black p-8 rounded-[2.5rem] shadow-2xl shadow-gray-200 text-white">
-                <p class="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-4">Sessions Salle</p>
-                <div class="flex items-end justify-between">
-                    <h3 class="text-5xl font-black leading-none"><?php echo count($active_sessions); ?></h3>
-                    <div class="p-3 bg-white/10 text-white rounded-2xl"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg></div>
-                </div>
-            </div>
-            <div class="bg-indigo-600 p-8 rounded-[2.5rem] shadow-2xl shadow-indigo-100 text-white">
-                <p class="text-[10px] font-black text-white/50 uppercase tracking-widest mb-4">Alertes Expiration</p>
-                <div class="flex items-end justify-between">
-                    <h3 class="text-5xl font-black leading-none">!</h3>
-                    <div class="p-3 bg-white/20 text-white rounded-2xl"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg></div>
-                </div>
-            </div>
-        </div>
+    <main class="mx-auto max-w-7xl px-4 md:px-10 py-8 lg:py-12">
+        
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-10">
+            
+            <!-- Principal Workflow -->
+            <div class="md:col-span-2 space-y-12">
+                
+                <!-- Queue -->
+                <section>
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-xs font-black uppercase text-gray-400 tracking-[0.2em] italic">File d'entrée (Porte)</h2>
+                        <span class="px-3 py-1 bg-indigo-50 text-indigo-600 text-[10px] font-black rounded-lg italic"><?php echo count($pending_sessions); ?> En attente</span>
+                    </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-12">
-            <!-- Sessions Area -->
-            <div class="bg-white rounded-[3.5rem] border border-gray-100 shadow-sm overflow-hidden">
-                <div class="px-10 py-8 bg-gray-50/50 border-b border-gray-100 flex items-center justify-between">
-                    <h2 class="text-lg font-black text-gray-900 uppercase tracking-tighter">Flux Occupations</h2>
-                    <a href="manage-machines" class="text-[10px] font-black text-indigo-600 uppercase tracking-widest flex items-center hover:translate-x-1 transition-transform">
-                        Voir tout <svg class="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
-                    </a>
-                </div>
-                <div class="p-10">
-                    <?php if(empty($active_sessions)): ?>
-                        <div class="py-16 text-center">
-                            <div class="w-20 h-20 bg-gray-50 rounded-[2rem] flex items-center justify-center mx-auto mb-6 text-gray-200">
-                                <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <?php if(empty($pending_sessions)): ?>
+                            <div class="card p-12 col-span-2 text-center border-dashed">
+                                <p class="text-[10px] font-black text-gray-300 uppercase italic tracking-widest">Aucun membre en attente de placement</p>
                             </div>
-                            <p class="text-gray-400 font-bold uppercase tracking-widest text-[10px]">Aucun poste occupé en ce moment</p>
-                        </div>
-                    <?php else: ?>
-                        <div class="grid grid-cols-1 gap-4">
-                            <?php foreach($active_sessions as $s): ?>
-                                <div class="p-6 bg-gray-50/50 rounded-[2rem] border border-gray-100 flex items-center justify-between hover:bg-white hover:shadow-xl hover:border-transparent transition-all group relative">
-                                    <div class="flex items-center space-x-6">
-                                        <div class="w-12 h-12 bg-indigo-600 text-white rounded-[1.2rem] flex items-center justify-center font-black text-sm shadow-lg shadow-indigo-100"><?php echo $s['machine_number']; ?></div>
-                                        <div>
-                                            <p class="text-base font-black text-gray-900 group-hover:text-indigo-600 transition-colors"><?php echo $s['nom'] . ' ' . $s['postnom']; ?></p>
-                                            <div class="flex items-center space-x-3 mt-1">
-                                                <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Début: <?php echo date('H:i', strtotime($s['heure_debut'])); ?></p>
-                                                <?php if(!empty($s['heure_fin_estimee'])): ?>
-                                                <span class="text-gray-200">|</span>
-                                                <span class="text-[10px] font-bold text-amber-500 uppercase tracking-widest inline-flex items-center space-x-1">
-                                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                                                    <span>Départ: <?php echo substr($s['heure_fin_estimee'],0,5); ?></span>
-                                                </span>
-                                                <?php endif; ?>
+                        <?php else: ?>
+                            <?php foreach($pending_sessions as $ps): ?>
+                                <div onclick="openAssignmentModal(<?php echo htmlspecialchars(json_encode($ps)); ?>)" class="card p-5 flex items-center space-x-4 cursor-pointer hover:border-indigo-400 border-2 border-transparent transition-all group">
+                                    <img src="uploads/<?php echo $ps['photo']; ?>" class="w-14 h-14 rounded-2xl object-cover grayscale group-hover:grayscale-0 transition-all">
+                                    <div class="flex-1 min-w-0">
+                                        <p class="font-black text-gray-900 uppercase truncate text-sm italic"><?php echo $ps['nom'] . ' ' . $ps['postnom']; ?></p>
+                                        <p class="text-[9px] text-indigo-500 font-bold uppercase tracking-widest mt-1"><?php echo $ps['formule_abonnement']; ?></p>
+                                    </div>
+                                    <div class="w-8 h-8 bg-gray-50 rounded-lg flex items-center justify-center text-gray-300 group-hover:bg-indigo-600 group-hover:text-white transition-all">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M9 5l7 7-7 7"></path></svg>
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </div>
+                </section>
+
+                <!-- Occupation -->
+                <section>
+                    <h2 class="text-xs font-black uppercase text-gray-400 tracking-[0.2em] italic mb-6">Flux Occupationnel Actuel</h2>
+                    <div class="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
+                        <?php if(empty($active_sessions)): ?>
+                            <div class="p-16 text-center italic">
+                                <p class="text-[10px] font-black text-gray-300 uppercase tracking-widest">Le parc est actuellement inoccupé</p>
+                            </div>
+                        <?php else: ?>
+                            <div class="divide-y divide-gray-50 uppercase">
+                                <?php foreach($active_sessions as $s): ?>
+                                    <div class="p-6 flex items-center justify-between hover:bg-gray-50/50 transition-colors">
+                                        <div class="flex items-center space-x-6">
+                                            <div class="w-12 h-12 bg-slate-900 text-white rounded-xl flex flex-col items-center justify-center shadow-lg">
+                                                <span class="text-[7px] font-bold opacity-50 uppercase leading-none mb-1">UNIT</span>
+                                                <span class="text-sm font-black italic"><?php echo $s['machine_number'] ?: 'BB'; ?></span>
+                                            </div>
+                                            <div>
+                                                <p class="font-black text-gray-950 text-sm tracking-tighter italic leading-none mb-2"><?php echo $s['nom'] . ' ' . $s['postnom']; ?></p>
+                                                <?php 
+                                                    $fin_est = !empty($s['heure_fin_estimee']) ? $s['heure_fin_estimee'] : '15:30:00';
+                                                    $isLate = (date('H:i:s') >= $fin_est);
+                                                ?>
+                                                <p class="text-[9px] font-bold uppercase <?php echo $isLate ? 'text-red-600 flex items-center' : 'text-gray-400'; ?>">
+                                                    <?php if($isLate): ?><span class="w-1.5 h-1.5 bg-red-600 rounded-full mr-2 animate-pulse"></span> EXCEPTION : <?php endif; ?>
+                                                    Libération : <?php echo date('H:i', strtotime($fin_est)); ?>
+                                                </p>
                                             </div>
                                         </div>
+                                        <a href="liberate?id=<?php echo $s['id']; ?>" class="px-5 py-3 bg-gray-100 text-gray-500 rounded-xl text-[9px] font-black hover:bg-red-600 hover:text-white transition-all italic">Clôturer</a>
                                     </div>
-                                    <div class="flex items-center space-x-4">
-                                        <!-- Bouton Libérer -->
-                                        <a href="liberate?id=<?php echo $s['id']; ?>" class="opacity-0 group-hover:opacity-100 transition-opacity bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-500 px-3 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest flex items-center">
-                                            Libérer <svg class="w-3 h-3 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"></path></svg>
-                                        </a>
+                                <?php endforeach; ?>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                </section>
+            </div>
 
-                                        <div class="flex flex-col items-end w-20">
-                                            <?php
-                                                $elapsed_minutes = round((time() - strtotime($s['heure_debut'])) / 60);
-                                                if ($elapsed_minutes >= 60 && $elapsed_minutes % 60 !== 0) {
-                                                    $dur_txt = floor($elapsed_minutes / 60) . "h" . str_pad($elapsed_minutes % 60, 2, '0', STR_PAD_LEFT) . " minutes";
-                                                } else {
-                                                    $dur_txt = "{$elapsed_minutes} minutes";
-                                                }
-
-                                                $fin_est = !empty($s['heure_fin_estimee']) ? $s['heure_fin_estimee'] : '15:30:00';
-                                                $time_elapsed = (date('H:i:s') >= $fin_est);
-
-                                                if ($time_elapsed):
-                                            ?>
-                                                <div class="w-2 h-2 bg-rose-500 rounded-full shadow-[0_0_8px_rgba(244,63,94,0.8)] animate-pulse"></div>
-                                                <span class="text-[10px] font-black text-rose-500 mt-2 uppercase tracking-widest italic text-right whitespace-nowrap" title="Temps écoulé"><?php echo $dur_txt; ?></span>
-                                            <?php else: ?>
-                                                <div class="w-2 h-2 bg-emerald-500 rounded-full shadow-[0_0_8px_rgba(16,185,129,0.8)] animate-ping"></div>
-                                                <span class="text-[10px] font-black text-emerald-500 mt-2 uppercase tracking-widest italic">Live</span>
-                                            <?php endif; ?>
+            <!-- Side Intelligence -->
+            <div class="space-y-10">
+                <!-- Loans -->
+                <section class="card p-8 border-l-4 border-indigo-600">
+                    <h2 class="text-[10px] font-black uppercase text-gray-400 tracking-widest italic mb-8">Suivi des Retours</h2>
+                    <div class="space-y-6">
+                        <?php if(empty($active_loans)): ?>
+                             <p class="text-[9px] font-bold text-gray-300 uppercase italic">Aucun livre en circulation</p>
+                        <?php else: ?>
+                            <?php foreach($active_loans as $loan): ?>
+                                <div class="flex items-center space-x-4 group">
+                                    <img src="uploads/<?php echo $loan['couverture']; ?>" class="w-10 h-14 rounded-lg object-cover grayscale opacity-60 group-hover:opacity-100 group-hover:grayscale-0 transition-all">
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-[10px] font-black uppercase truncate leading-tight mb-1 text-gray-950 italic"><?php echo htmlspecialchars($loan['titre']); ?></p>
+                                        <p class="text-[8px] text-indigo-500 font-black uppercase"><?php echo $loan['nom']; ?></p>
+                                        <?php $isLate = $loan['days_left'] < 0; ?>
+                                        <div class="mt-3 inline-flex items-center px-2 py-1 rounded <?php echo $isLate ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-600'; ?> text-[8px] font-black uppercase">
+                                            <?php echo $isLate ? 'ALERT : ' . abs($loan['days_left']) . 'J de Retard' : $loan['days_left'] . ' Jours Restants'; ?>
                                         </div>
                                     </div>
                                 </div>
                             <?php endforeach; ?>
-                        </div>
-                    <?php endif; ?>
-                </div>
-            </div>
-
-            <!-- Recent Inscriptions -->
-            <div class="bg-white rounded-[3.5rem] border border-gray-100 shadow-sm overflow-hidden">
-                <div class="px-10 py-8 bg-gray-50/50 border-b border-gray-100 flex items-center justify-between">
-                    <h2 class="text-lg font-black text-gray-900 uppercase tracking-tighter">Inscriptions Récentes</h2>
-                    <div class="flex items-center space-x-4">
-                        <a href="members-list" class="text-[10px] font-black text-gray-400 uppercase tracking-widest hover:text-indigo-600 transition-colors">Tout voir</a>
-                        <a href="enroll" class="w-12 h-12 bg-black text-white rounded-2xl flex items-center justify-center hover:rotate-90 transition-all shadow-xl shadow-gray-200">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
-                        </a>
+                        <?php endif; ?>
                     </div>
-                </div>
-                <div class="divide-y divide-gray-50">
-                    <?php foreach($members as $m): ?>
-                        <div class="px-10 py-6 flex items-center justify-between hover:bg-gray-50/50 transition cursor-pointer group" onclick="window.location.href='member-view?h=<?php echo $Security::hashId($m['id']); ?>'">
-                            <div class="flex items-center space-x-6">
-                                <div class="relative">
-                                    <img class="h-16 w-16 rounded-[1.8rem] object-cover border-4 border-white shadow-xl shadow-gray-100 group-hover:scale-105 transition-transform" src="uploads/<?php echo $m['photo']; ?>" alt="">
-                                    <div class="absolute -bottom-1 -right-1 w-5 h-5 bg-white border-2 border-green-500 rounded-full"></div>
-                                </div>
-                                <div>
-                                    <p class="text-base font-black text-gray-900 uppercase tracking-tighter group-hover:text-indigo-600 transition-colors"><?php echo $m['nom'] . ' ' . $m['postnom']; ?></p>
-                                    <div class="flex items-center mt-1 space-x-4">
-                                        <span class="text-[9px] font-black text-gray-400 uppercase tracking-widest"><?php echo $m['categorie']; ?></span>
-                                        <span class="text-gray-200">|</span>
-                                        <?php 
-                                            $remaining = ceil((strtotime($m['date_expiration']) - time()) / 86400); 
-                                            $color = $remaining <= 5 ? 'text-rose-500' : 'text-gray-400';
-                                        ?>
-                                        <span class="text-[9px] font-black <?php echo $color; ?> italic">
-                                            <?php echo $remaining > 0 ? "$remaining JOURS RESTANTS" : "EXPIRÉ"; ?>
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="p-3 bg-gray-50 rounded-xl text-gray-300 group-hover:bg-indigo-600 group-hover:text-white transition-all">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
-                            </div>
+                </section>
+
+                <!-- Advanced Stats (Dynamic) -->
+                <section class="card p-8 bg-slate-950 text-white shadow-2xl shadow-slate-200">
+                    <h2 class="text-[10px] font-black uppercase text-slate-600 tracking-[0.2em] mb-8">Performance Live</h2>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="p-4 bg-slate-900 border border-slate-800 rounded-2xl text-center">
+                            <p class="text-[8px] font-black text-slate-500 uppercase mb-2">Adhérents</p>
+                            <h4 class="text-2xl font-black italic"><?php echo ($total_members ?? 0); ?></h4>
                         </div>
-                    <?php endforeach; ?>
-                </div>
+                        <div class="p-4 bg-slate-900 border border-slate-800 rounded-2xl text-center">
+                            <p class="text-[8px] font-black text-slate-500 uppercase mb-2">Taux Usage</p>
+                            <h4 class="text-2xl font-black italic"><?php echo $occupancy_rate; ?>%</h4>
+                        </div>
+                    </div>
+                    <div class="mt-6 pt-6 border-t border-slate-900 grid grid-cols-1 gap-4">
+                         <a href="reports" class="w-full py-4 text-center bg-indigo-600 rounded-xl text-[10px] font-black uppercase italic tracking-widest shadow-xl shadow-indigo-900/40">Visualiser Rapports</a>
+                    </div>
+                </section>
+
+                <!-- E-Library Live -->
+                <section class="card bg-white p-8">
+                    <div class="flex items-center justify-between mb-8">
+                        <h2 class="text-[10px] font-black uppercase text-gray-400 tracking-[0.2em] italic">E-Library Live</h2>
+                        <span class="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    </div>
+
+                    <div class="space-y-4">
+                        <?php if(empty($online_members)): ?>
+                            <p class="text-[9px] font-black text-gray-300 uppercase text-center py-6 italic">Aucun membre en ligne</p>
+                        <?php else: ?>
+                            <?php foreach($online_members as $om): ?>
+                                <div class="flex items-center justify-between group">
+                                    <div class="flex items-center space-x-3">
+                                        <img src="uploads/<?php echo $om['photo']; ?>" class="w-8 h-8 rounded-lg object-cover grayscale group-hover:grayscale-0 transition-all">
+                                        <div>
+                                            <p class="text-[10px] font-bold text-gray-900 leading-none mb-1"><?php echo htmlspecialchars($om['nom'] . ' ' . $om['postnom']); ?></p>
+                                            <p class="text-[7px] text-emerald-500 font-black uppercase tracking-widest">Connecté</p>
+                                        </div>
+                                    </div>
+                                    <div class="text-[10px] font-black text-gray-300 italic">#<?php echo $om['universal_id']; ?></div>
+                                </div>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </div>
+                </section>
             </div>
         </div>
     </main>
-<!-- ========== MODAL ALERTE TEMPS ÉCOULÉ ========== -->
-<div id="alert-modal" class="hidden fixed inset-0 z-[999] flex items-center justify-center">
-    <div class="absolute inset-0 bg-rose-900/70 backdrop-blur-sm"></div>
-    <div class="relative bg-white rounded-[3rem] p-10 max-w-sm w-full mx-4 shadow-[0_0_80px_rgba(239,68,68,0.6)] z-10">
-        <!-- Icône pulsante -->
-        <div class="flex items-center justify-center mb-6">
-            <div class="w-20 h-20 bg-rose-100 rounded-[2rem] flex items-center justify-center animate-pulse">
-                <svg class="w-10 h-10 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
-                </svg>
+
+    <!-- Smartphone Footer Nav (Enhanced with Safe Area support) -->
+    <nav class="sm:hidden fixed bottom-6 left-6 right-6 bg-slate-900/90 backdrop-blur-2xl border border-white/10 px-6 py-5 flex justify-between items-center z-[100] rounded-[2rem] shadow-2xl shadow-slate-950/50 mb-[env(safe-area-inset-bottom)]">
+        <a href="dashboard" class="text-indigo-500 flex flex-col items-center group">
+            <svg class="w-6 h-6 transition-transform group-active:scale-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+            <span class="text-[7px] font-black uppercase mt-1 tracking-tighter">Live</span>
+        </a>
+        <a href="members-list" class="text-slate-400 flex flex-col items-center group">
+            <svg class="w-6 h-6 transition-transform group-active:scale-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+            <span class="text-[7px] font-black uppercase mt-1 tracking-tighter">Membres</span>
+        </a>
+        <a href="scan" class="flex flex-col items-center -mt-10 group">
+            <div class="w-14 h-14 bg-indigo-600 text-white rounded-full flex items-center justify-center shadow-2xl border-4 border-slate-900 transition-transform group-active:scale-95 shadow-indigo-500/50">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 4v1m0 11v1m8-5h-1M4 8h-1m3.181-3.181l-.707-.707m12.728 12.728l-.707-.707M6.343 17.657l-.707.707M17.657 6.343l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
             </div>
-        </div>
-        <h2 class="text-2xl font-black text-gray-900 uppercase tracking-tight text-center mb-1 inline-flex items-center justify-center space-x-2 w-full">
-            <svg class="w-6 h-6 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
-            <span>Temps Expiré !</span>
-        </h2>
-        <p class="text-[10px] text-rose-500 font-black uppercase tracking-[0.3em] text-center mb-6">
-            Intervenir immédiatement — Secrétariat &amp; Sécurité
-        </p>
+            <span class="text-[7px] font-black uppercase mt-1 tracking-tighter text-indigo-500">Scan QR</span>
+        </a>
+        <a href="library" class="text-slate-400 flex flex-col items-center group">
+             <svg class="w-6 h-6 transition-transform group-active:scale-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.168.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+             <span class="text-[7px] font-black uppercase mt-1 tracking-tighter">Lib</span>
+        </a>
+        <a href="logout" class="text-rose-500 flex flex-col items-center group">
+            <svg class="w-6 h-6 transition-transform group-active:scale-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+            <span class="text-[7px] font-black uppercase mt-1 tracking-tighter">Exit</span>
+        </a>
+    </nav>
 
-        <div id="alert-list" class="space-y-3 max-h-72 overflow-y-auto mb-6"></div>
+    <!-- Adjustment div to prevent content clipping on mobile -->
+    <div class="h-32 sm:hidden"></div>
 
-        <button onclick="dismissAlerts()"
-                class="w-full bg-rose-600 hover:bg-rose-700 text-white py-5 rounded-2xl font-black text-[11px] uppercase tracking-[0.3em] transition-all active:scale-95 shadow-xl shadow-rose-300">
-            ✔ Pris en charge — Fermer
-        </button>
-    </div>
-</div>
+    <!-- Assignment Modal -->
+    <div id="assign-modal" class="hidden fixed inset-0 z-[1001] flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"></div>
+        <div class="relative bg-white rounded-3xl w-full max-w-md p-8 shadow-2xl overflow-hidden">
+            <div class="flex items-center space-x-6 mb-10">
+                <img id="ass-photo" src="" class="w-20 h-20 rounded-2xl object-cover ring-4 ring-indigo-50">
+                <div>
+                    <h3 id="ass-name" class="font-black text-xl text-gray-950 uppercase italic tracking-tighter"></h3>
+                    <p id="ass-plan" class="text-[10px] font-black text-indigo-600 uppercase tracking-widest mt-1"></p>
+                </div>
+            </div>
 
-<!-- Son d'alarme -->
-<audio id="snd-alarm" loop preload="auto">
-    <source src="https://assets.mixkit.co/active_storage/sfx/209/209-preview.mp3" type="audio/mpeg">
-    <source src="https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3" type="audio/mpeg">
-</audio>
-
-<script>
-// ═══════════════════════════════════════════════════════
-//  SYSTÈME D'ALERTES EN TEMPS RÉEL — Dashboard Secrétariat
-// ═══════════════════════════════════════════════════════
-const alarmAudio  = document.getElementById('snd-alarm');
-let   alertsShown = false;
-
-/**
- * Interroge le serveur et déclenche l'alerte si des sessions ont expiré
- */
-async function checkExpiredSessions() {
-    try {
-        const res  = await fetch('check-alerts');
-        const data = await res.json();
-        console.log(`[${data.server_time}] check-alerts → ${data.alerts.length} alerte(s)`);
-
-        if (data.alerts && data.alerts.length > 0) {
-            triggerAlert(data.alerts);
-        }
-
-        // Recharger la liste des sessions actives si besoin
-        if (data.alerts && data.alerts.length > 0) {
-            setTimeout(() => location.reload(), 62000); // reload après la prochaine vérification
-        }
-    } catch (e) {
-        console.warn('[Alertes] Erreur réseau:', e);
-    }
-}
-
-/**
- * Affiche le modal d'alerte avec les membres concernés
- */
-function triggerAlert(alerts) {
-    if (alertsShown) return;
-    alertsShown = true;
-
-    const list = document.getElementById('alert-list');
-    list.innerHTML = '';
-
-    alerts.forEach(a => {
-        const entree = a.heure_debut        ? a.heure_debut.substring(11, 16)        : '—';
-        const fin    = a.heure_fin_estimee  ? a.heure_fin_estimee.substring(0, 5)    : '15:30';
-        const isDefault = !a.heure_fin_estimee;
-
-        list.innerHTML += `
-            <div class="flex items-center space-x-4 p-4 bg-rose-50 border border-rose-100 rounded-2xl">
-                <img src="uploads/${a.photo || 'default.png'}"
-                     onerror="this.src='assets/default_user.png'"
-                     class="w-14 h-14 rounded-xl object-cover border-2 border-rose-200 shrink-0">
-                <div class="flex-1 min-w-0">
-                    <p class="font-black text-gray-900 text-sm truncate">${a.nom} ${a.postnom}</p>
-                    <div class="flex flex-wrap gap-2 mt-1">
-                        <span class="px-2 py-0.5 bg-black text-white text-[8px] font-black rounded-lg uppercase">
-                            Poste ${a.machine_number}
-                        </span>
-                        <span class="px-2 py-0.5 bg-gray-100 text-gray-600 text-[8px] font-bold rounded-lg">
-                            Entré: <strong>${entree}</strong>
-                        </span>
-                        <span class="px-2 py-0.5 ${isDefault ? 'bg-orange-100 text-orange-600' : 'bg-rose-100 text-rose-700'} text-[8px] font-black rounded-lg inline-flex items-center space-x-1">
-                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                            <span>Fin: ${fin}${isDefault ? ' (défaut)' : ''}</span>
-                        </span>
+            <form id="assign-form" class="space-y-8">
+                <input type="hidden" id="ass-session-id">
+                
+                <div id="pc-assignment-block" class="hidden space-y-6">
+                    <div>
+                        <label class="block text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-3 ml-2">Ciblage Unité (ex: F12)</label>
+                        <input type="text" id="ass-machine" class="w-full bg-slate-50 border-0 rounded-2xl px-8 py-5 font-black text-center text-2xl uppercase focus:ring-1 focus:ring-indigo-600 outline-none transition-all">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-3 ml-2">Heure de Sortie Prévue</label>
+                        <input type="time" id="ass-heure-fin" class="w-full bg-slate-50 border-0 rounded-2xl px-8 py-5 font-black text-center text-4xl focus:ring-1 focus:ring-indigo-600 outline-none transition-all">
                     </div>
                 </div>
-            </div>`;
-    });
 
-    document.getElementById('alert-modal').classList.remove('hidden');
-    playAlarm();
-}
+                <div id="book-assignment-block" class="hidden space-y-4">
+                    <label class="block text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-3 ml-2">Ouvrage à Assigner</label>
+                    <div class="relative">
+                        <input type="text" id="ass-book-query" onclick="this.value=''" oninput="searchBooksAssignment(this.value)" placeholder="Titre du livre..." class="w-full bg-slate-50 border-0 rounded-2xl px-6 py-5 font-black text-sm uppercase focus:ring-1 focus:ring-indigo-600 outline-none">
+                        <div id="ass-book-results" class="absolute left-0 right-0 mt-2 bg-white rounded-2xl shadow-2xl border border-gray-100 z-50 max-h-60 overflow-y-auto hidden"></div>
+                        <input type="hidden" id="ass-book-id">
+                    </div>
+                </div>
 
-function playAlarm() {
-    alarmAudio.currentTime = 0;
-    const p = alarmAudio.play();
-    if (p !== undefined) {
-        p.catch(() => {
-            // Navigateur bloque l'autoplay — afficher un bouton de lecture
-            console.warn('Autoplay bloqué. Cliquez sur la page pour activer le son.');
+                <div class="pt-6 space-y-4">
+                    <button type="submit" class="w-full bg-slate-950 text-white py-6 rounded-2xl font-black text-[10px] uppercase tracking-[0.4em] shadow-xl italic hover:bg-slate-900 active:scale-95 transition-all">Valider l'Assignation</button>
+                    <button type="button" onclick="closeAssignModal()" class="w-full text-[9px] font-black text-gray-400 uppercase text-center p-2 hover:text-gray-900 transition-colors">Annuler</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+    let assignmentMemberId = null; 
+
+    function openAssignmentModal(data) {
+        assignmentMemberId = data.member_id;
+        document.getElementById('ass-session-id').value = data.id;
+        document.getElementById('ass-photo').src = 'uploads/' + data.photo;
+        document.getElementById('ass-name').innerText = data.nom + ' ' + data.postnom;
+        document.getElementById('ass-plan').innerText = data.formule_abonnement;
+        
+        const isPC = !data.formule_abonnement.toLowerCase().includes('livre'); 
+        document.getElementById('pc-assignment-block').classList.toggle('hidden', !isPC);
+        document.getElementById('book-assignment-block').classList.toggle('hidden', isPC);
+        
+        const now = new Date(); const d = new Date(now.getTime() + 60*60*1000);
+        document.getElementById('ass-heure-fin').value = d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0');
+        
+        document.getElementById('assign-modal').classList.remove('hidden');
+    }
+
+    function closeAssignModal() { document.getElementById('assign-modal').classList.add('hidden'); }
+
+    function searchBooksAssignment(q) {
+        if(q.length < 2) { document.getElementById('ass-book-results').classList.add('hidden'); return; }
+        fetch('search-books?q=' + encodeURIComponent(q)).then(r => r.json()).then(books => {
+            const res = document.getElementById('ass-book-results'); res.innerHTML = '';
+            if(books.length > 0) {
+                books.forEach(b => {
+                    const i = document.createElement('div');
+                    i.className = 'p-5 hover:bg-gray-50 flex items-center space-x-5 cursor-pointer border-b border-gray-50 last:border-0';
+                    i.innerHTML = `<img src="uploads/${b.couverture}" class="w-10 h-14 rounded-lg object-cover grayscale"><div><p class="text-[11px] font-black uppercase text-gray-900 italic">${b.titre}</p><p class="text-[8px] font-bold text-gray-400 uppercase mt-1">#${b.id}</p></div>`;
+                    i.onclick = () => { 
+                        document.getElementById('ass-book-id').value = b.id; 
+                        document.getElementById('ass-book-query').value = b.titre; 
+                        res.classList.add('hidden'); 
+                    };
+                    res.appendChild(i);
+                });
+                res.classList.remove('hidden');
+            } else { res.innerHTML = '<p class="p-5 text-[9px] uppercase font-black text-gray-300 italic text-center">Aucun ouvrage trouvé</p>'; res.classList.remove('hidden'); }
         });
     }
-}
 
-function dismissAlerts() {
-    document.getElementById('alert-modal').classList.add('hidden');
-    alarmAudio.pause();
-    alarmAudio.currentTime = 0;
-    alertsShown = false;
-}
-
-// ── Polling ────────────────────────────────────────────
-// Immédiat au chargement de la page
-checkExpiredSessions();
-// Puis toutes les 60 secondes
-setInterval(checkExpiredSessions, 60000);
-
-// ── Déblocage audio (requis par certains navigateurs) ──
-document.body.addEventListener('click', () => {
-    alarmAudio.load();
-}, { once: true });
-</script>
+    document.getElementById('assign-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const p = new URLSearchParams();
+        p.append('session_id', document.getElementById('ass-session-id').value);
+        p.append('machine_code', document.getElementById('ass-machine').value);
+        p.append('book_id', document.getElementById('ass-book-id').value);
+        p.append('heure_fin_estimee', document.getElementById('ass-heure-fin').value);
+        fetch('finalize-session', { method: 'POST', body: p }).then(r => r.json()).then(data => {
+            if (data.status === 'success') location.reload(); else alert(data.message);
+        });
+    });
+    </script>
 </body>
 </html>

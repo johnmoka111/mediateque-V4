@@ -14,7 +14,8 @@ class Auth {
         if (session_status() === PHP_SESSION_NONE) session_start();
         $_SESSION['user_id'] = $user['id'];
         $_SESSION['username'] = $user['username'];
-        $_SESSION['role'] = $user['role'];
+        $_SESSION['role'] = $user['role'] ?? 'Admin';
+        $_SESSION['nom_agent'] = $user['nom_agent'] ?? $user['username'];
     }
 
     public static function logout() {

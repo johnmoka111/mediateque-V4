@@ -37,6 +37,8 @@ class MachineController extends Controller {
              
              $machineModel = new Machine();
              $machineModel->create($code, $label, $photo);
+             header("Location: machines?msg=Poste créé avec succès&success_qr=" . $code);
+             exit();
         }
         header("Location: machines");
     }

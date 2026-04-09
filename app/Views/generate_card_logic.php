@@ -8,75 +8,102 @@ if (!isset($member)) {
     die("Membre non chargé.");
 }
 
-$pdf = new FPDF('L', 'mm', array(85.6, 54)); 
+// Utilisation de AlphaPDF (déjà défini dans AdminController)
+$pdf = new \App\Controllers\AlphaPDF('P', 'mm', array(54, 85.6)); 
 $pdf->AddPage();
 $pdf->SetAutoPageBreak(false);
 
-// 1. BACKGROUND
-$pdf->SetFillColor(31, 41, 55);
-$pdf->Rect(0, 0, 85.6, 54, 'F');
+// 1. BACKGROUND (Pure White)
+$pdf->SetFillColor(255, 255, 255);
+$pdf->Rect(0, 0, 54, 85.6, 'F');
 
-// 2. HEADER ACCENT
-$pdf->SetFillColor(99, 102, 241); // Indigo
-$pdf->Rect(0, 0, 85.6, 3, 'F');
+// 2. PREMIUM HEADER BLOCK (Slate 950 - 40% of height)
+$pdf->SetFillColor(15, 23, 42); // Slate 900
+$pdf->Rect(0, 0, 54, 32, 'F');
 
-// 3. PHOTO
-$photoPath = 'uploads/' . ($member['photo'] ?: 'default.png');
-if (file_exists($photoPath)) {
-    $pdf->SetFillColor(255, 255, 255);
-    $pdf->Rect(5, 8, 22, 22, 'F');
-    $pdf->Image($photoPath, 6, 9, 20, 20);
-} else {
-    $pdf->SetFillColor(100, 100, 100);
-    $pdf->Rect(5, 8, 22, 22, 'F');
+// 3. LOGO (Discret en haut à gauche)
+$logoPath = 'assets/logo.png';
+if (file_exists($logoPath)) {
+    $pdf->Image($logoPath, 4, 4, 12, 7); 
 }
 
-// 4. INFO
+// 4. WATERMARK (Très léger dans le bloc sombre)
+if (file_exists($logoPath)) {
+    $pdf->SetAlpha(0.05);
+    $pdf->Image($logoPath, 15, 6, 25, 25);
+    $pdf->SetAlpha(1);
+}
+
+// 5. BRANDING TEXT
 $pdf->SetTextColor(255, 255, 255);
-$pdf->SetFont('Arial', 'B', 12);
+$pdf->SetFont('Arial', 'B', 4);
+$pdf->SetXY(35, 4);
+$pdf->Cell(15, 3, 'MEDIATECH', 0, 0, 'R');
+
+// 6. PHOTO (Circular à l'intersection)
+$photoPath = 'uploads/' . ($member['photo'] ?: 'default.png');
+if (file_exists($photoPath)) {
+    // Position Y à 22mm (32 - 10) pour être à cheval
+    $pdf->ClippingCircle(27, 28, 11); 
+    $pdf->Image($photoPath, 16, 17, 22, 22);
+    $pdf->UnsetClipping();
+    
+    // Border for the circle
+    $pdf->SetDrawColor(255, 255, 255);
+    $pdf->SetLineWidth(1);
+    $pdf->Circle(27, 28, 11, 'D'); 
+}
+
+// 7. MEMBER INFO
+$pdf->SetXY(0, 42);
+
+$pdf->SetTextColor(148, 163, 184); // Label
+$pdf->SetFont('Arial', 'B', 4);
+$pdf->Cell(54, 3, utf8_decode('PROFIL UTILISATEUR'), 0, 1, 'C');
+
+$pdf->SetTextColor(15, 23, 42); // Name
+$pdf->SetFont('Arial', 'B', 10);
 $fullName = ($member['nom'] ?? '') . ' ' . ($member['postnom'] ?? '');
-$pdf->Text(5, 36, strtoupper($fullName));
+$pdf->Cell(54, 5, utf8_decode(strtoupper($fullName)), 0, 1, 'C');
 
-$pdf->SetTextColor(251, 191, 36); // Amber
-$pdf->SetFont('Arial', 'B', 8);
-$pdf->Text(5, 41, $member['categorie'] ?? 'Membre');
+$pdf->Ln(1.5);
 
-$pdf->SetTextColor(156, 163, 175);
-$pdf->SetFont('Arial', '', 6);
-$pdf->Text(5, 46, 'ID: ' . str_pad($member['id'], 5, '0', STR_PAD_LEFT));
-$pdf->Text(5, 49, 'DEBUT: ' . ($member['date_inscription']));
-$pdf->Text(5, 52, 'FIN: ' . ($member['date_expiration']));
+$pdf->SetTextColor(79, 70, 229); // Category
+$pdf->SetFont('Arial', 'B', 7);
+$pdf->Cell(54, 4, utf8_decode(strtoupper($member['categorie'] ?? 'ADHERENT')), 0, 1, 'C');
 
-// 5. QR
-$pdf->SetFillColor(255, 255, 255);
-$pdf->Rect(55, 10, 25, 25, 'F');
-$pdf->SetDrawColor(99, 102, 241);
-$pdf->SetLineWidth(0.5);
-$pdf->Rect(55, 10, 25, 25, 'D');
+// Accent Line
+$pdf->SetDrawColor(241, 245, 249);
+$pdf->Line(18, 58, 36, 58);
 
+$pdf->Ln(4);
+
+// 8. ID & VALIDITY
+$pdf->SetTextColor(100, 116, 139);
+$pdf->SetFont('Arial', 'B', 5);
+$pdf->Cell(54, 3, 'ID SYSTEM: ' . ($member['universal_id'] ?: '---'), 0, 1, 'C');
+
+$pdf->SetTextColor(148, 163, 184);
+$pdf->SetFont('Arial', 'I', 4);
+$pdf->Cell(54, 2.5, utf8_decode('VALIDE JUSQU\'AU : ') . date('d/m/Y', strtotime($member['date_expiration'])), 0, 1, 'C');
+
+// 9. QR CODE (Bottom area)
+$pdf->SetXY(0, 66);
 $qrToken = $member['qr_token'] ?? 'EMPTY';
-$qrUrl = "https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=" . urlencode($qrToken);
-
-// Try to use a local temp file for QR to avoid FPDF allow_url_fopen issues
+$qrUrl = "https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=" . urlencode($qrToken);
 $tempQr = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'qr_' . $member['id'] . '.png';
 $qrData = @file_get_contents($qrUrl);
 if ($qrData) {
     file_put_contents($tempQr, $qrData);
-    $pdf->Image($tempQr, 56, 11, 23, 23, 'PNG');
+    $pdf->Image($tempQr, 20.5, 66, 13, 13, 'PNG');
     @unlink($tempQr); 
 }
 
-// 6. BRANDING
-$pdf->SetTextColor(255, 255, 255);
-$pdf->SetFont('Arial', 'B', 7);
-$pdf->Text(55, 40, 'MEDIATECH ROOM');
+// 10. PASS LABEL
+$pdf->SetTextColor(79, 70, 229);
+$pdf->SetFont('Arial', 'B', 4);
+$pdf->SetXY(0, 80);
+$pdf->Cell(54, 3, 'PASS NUMERIQUE CERTIFIE', 0, 0, 'C');
 
-// 7. FOOTER
-$pdf->SetFillColor(99, 102, 241);
-$pdf->Rect(55, 45, 25, 4, 'F');
-$pdf->SetTextColor(255, 255, 255);
-$pdf->SetFont('Arial', 'B', 5);
-$pdf->Text(58, 48, 'ACCESS PASS 2026');
-
-ob_clean(); // Ensure no output buffer issues
+ob_clean();
 $pdf->Output('I', 'Carte_' . $member['nom'] . '.pdf');

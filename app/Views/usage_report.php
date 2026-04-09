@@ -12,18 +12,20 @@
 <body class="h-full font-sans">
 <div class="min-h-full">
     <!-- Navbar (Simplified) -->
-    <nav class="bg-indigo-600 sticky top-0 z-50">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div class="flex h-16 items-center justify-between">
-                <div class="flex items-center">
-                    <a href="dashboard" class="flex items-center text-white font-bold text-xl uppercase tracking-tighter hover:opacity-80 transition">
-                        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
-                        Dashboard
-                    </a>
+    <header class="bg-white border-b border-gray-100 sticky top-0 z-50">
+        <div class="mx-auto max-w-7xl px-6 h-20 flex items-center justify-between">
+            <div class="flex items-center space-x-4">
+                <img src="assets/logo.png" class="h-10 w-auto object-contain">
+                <div>
+                    <h1 class="text-sm font-black uppercase tracking-widest leading-none">Historique d'Usage</h1>
+                    <p class="text-[8px] font-bold text-gray-400 uppercase tracking-[0.2em] mt-1 italic">Archives d'activité</p>
                 </div>
             </div>
+            <div class="flex items-center space-x-4">
+                <a href="dashboard" class="px-5 py-2.5 bg-slate-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest italic shadow-xl">Retour</a>
+            </div>
         </div>
-    </nav>
+    </header>
 
     <main class="mx-auto max-w-7xl py-10 sm:px-6 lg:px-8">
         <div class="px-4 sm:px-0 mb-10 flex justify-between items-end">

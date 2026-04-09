@@ -46,6 +46,11 @@ class Member extends Model {
         return $stmt->execute([$photo, $id]);
     }
 
+    public function updateBasicInfo($id, $nom, $postnom) {
+        $stmt = $this->db->prepare("UPDATE members SET nom = ?, postnom = ? WHERE id = ?");
+        return $stmt->execute([$nom, $postnom, $id]);
+    }
+
     public function update($id, $nom, $cat, $status) {
         $stmt = $this->db->prepare("UPDATE members SET nom = ?, categorie = ?, status = ? WHERE id = ?");
         return $stmt->execute([$nom, $cat, $status, $id]);
@@ -71,6 +76,44 @@ class Member extends Model {
         $placeholders = implode(',', array_fill(0, count($ids), '?'));
         $stmt = $this->db->prepare("DELETE FROM members WHERE id IN ($placeholders)");
         return $stmt->execute($ids);
+    }
+
+    public function getTopMember() {
+        return $this->db->query("
+            SELECT m.*, COUNT(s.id) as session_count 
+            FROM members m 
+            JOIN sessions_machines s ON m.id = s.member_id 
+            GROUP BY m.id 
+            ORDER BY session_count DESC 
+            LIMIT 1
+        ")->fetch();
+    }
+    public function authenticate($universal_id, $password) {
+        $stmt = $this->db->prepare("SELECT * FROM members WHERE universal_id = ?");
+        $stmt->execute([$universal_id]);
+        $member = $stmt->fetch();
+
+        if ($member) {
+            // Si le mot de passe n'est pas encore défini (NULL), on utilise le téléphone comme repli
+            $storedPassword = $member['password'];
+            if (empty($storedPassword)) {
+                if ($password === $member['telephone']) return $member;
+            } else {
+                if (password_verify($password, $storedPassword)) return $member;
+            }
+        }
+        return false;
+    }
+
+    public function updateActivity($id) {
+        $stmt = $this->db->prepare("UPDATE members SET last_activity = NOW() WHERE id = ?");
+        return $stmt->execute([$id]);
+    }
+
+    public function setInitialPassword($id, $phone) {
+        $hash = password_hash($phone, PASSWORD_DEFAULT);
+        $stmt = $this->db->prepare("UPDATE members SET password = ? WHERE id = ?");
+        return $stmt->execute([$hash, $id]);
     }
 }
 ?>

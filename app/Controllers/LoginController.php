@@ -12,23 +12,54 @@ class LoginController extends Controller {
 
     public function login() {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-             $username = $_POST['username'];
-             $password = $_POST['password'];
+             $id_input = trim($_POST['username'] ?? '');
+             $password = $_POST['password'] ?? '';
 
-             require_once __DIR__ . '/../Core/db.php';
-             global $pdo;
-             
-             $stmt = $pdo->prepare("SELECT * FROM users WHERE username = ?");
-             $stmt->execute([$username]);
-             $user = $stmt->fetch();
+             // 1. Essayer Identifiant Admin/Agent
+             $userModel = new \App\Models\User();
+             $user = $userModel->authenticate($id_input, $password);
 
-             if ($user && password_verify($password, $user['password'])) {
+             if ($user) {
                  Auth::login($user);
+                 \App\Core\Audit::log("Connexion Admin", "Utilisateur: $id_input");
                  header("Location: dashboard");
                  exit();
-             } else {
-                 header("Location: login?err=Invalid credentials");
+             } 
+
+             // 2. Sinon, Essayer Identifiant Membre (ID Universel)
+             $memberModel = new \App\Models\Member();
+             $member = $memberModel->authenticate($id_input, $password);
+
+             if ($member) {
+                 // Vérifier éligibilité (Catégorie + Statut + Expiration)
+                 $eligibleCats = ['Étudiant', 'Chercheur', 'Scientifique'];
+                 $isExpired = strtotime($member['date_expiration']) < time();
+
+                 if (!in_array($member['categorie'], $eligibleCats)) {
+                     header("Location: login?err=Accès E-Library réservé aux Étudiants/Chercheurs");
+                     exit();
+                 }
+                 if ($member['status'] !== 'Actif' || $isExpired) {
+                     header("Location: login?err=Votre carte est expirée ou suspendue");
+                     exit();
+                 }
+
+                 // Connecter comme membre
+                 if (session_status() === PHP_SESSION_NONE) session_start();
+                 $_SESSION['member_id'] = $member['id'];
+                 $_SESSION['member_uid'] = $member['universal_id'];
+                 $_SESSION['member_name'] = $member['nom'] . ' ' . $member['postnom'];
+                 $_SESSION['role'] = 'Lecteur';
+                 
+                 $memberModel->updateActivity($member['id']);
+                 \App\Core\Audit::log("Connexion Lecteur", "Membre: " . $member['universal_id']);
+                 
+                 header("Location: e-library");
+                 exit();
              }
+
+             header("Location: login?err=Identifiants invalides");
+             exit();
         }
     }
 

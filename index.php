@@ -1,4 +1,5 @@
 <?php
+session_start();
 spl_autoload_register(function ($class) {
     $prefix = 'App\\';
     $base_dir = __DIR__ . '/app/';
@@ -30,6 +31,7 @@ $router->add('validate-scan', 'ScanController', 'validate');
 $router->add('sign-presence', 'ScanController', 'signPresence');
 $router->add('check-alerts', 'ScanController', 'checkAlerts');
 $router->add('close-day', 'ScanController', 'closeDay');
+$router->add('finalize-session', 'ScanController', 'finalizeSession');
 $router->add('assign-machine', 'MachineController', 'assign');
 $router->add('manage-machines', 'MachineController', 'manage');
 $router->add('machines', 'MachineController', 'manage');
@@ -39,9 +41,21 @@ $router->add('machine-update', 'MachineController', 'update');
 $router->add('machine-delete', 'MachineController', 'delete');
 $router->add('machine-liberate', 'MachineController', 'liberate');
 $router->add('reports', 'AdminController', 'reports');
+$router->add('audit-logs', 'AdminController', 'auditLogs');
+$router->add('usage-log', 'AdminController', 'usageLog');
+$router->add('usage-print', 'AdminController', 'usagePrint');
+$router->add('export-pdf', 'AdminController', 'exportPDF');
 $router->add('liberate', 'MachineController', 'liberate');
 $router->add('generate-card', 'AdminController', 'generateCard');
 $router->add('print-batch', 'AdminController', 'printBatch');
+$router->add('print-machines-qr', 'AdminController', 'printMachinesQR');
+$router->add('machine-qr-pdf', 'AdminController', 'machineQRPDF');
+$router->add('print-books-qr', 'AdminController', 'printBooksQR');
+
+// Gestion du Personnel
+$router->add('agents', 'AgentController', 'index');
+$router->add('agent-save', 'AgentController', 'save');
+$router->add('agent-delete', 'AgentController', 'delete');
 
 // Member CRUD
 $router->add('members-list', 'AdminController', 'membersList');
@@ -52,6 +66,20 @@ $router->add('member-renew', 'AdminController', 'renewMember');
 $router->add('member-suspend', 'AdminController', 'toggleSuspend');
 $router->add('member-delete', 'AdminController', 'deleteMember');
 $router->add('bulk-delete-members', 'AdminController', 'bulkDeleteMembers');
+
+// Bibliothèque
+$router->add('library', 'BookController', 'index');
+$router->add('books-list', 'BookController', 'listView');
+$router->add('book-save', 'BookController', 'save');
+$router->add('book-delete', 'BookController', 'delete');
+$router->add('search-books', 'BookController', 'search');
+$router->add('loan-book', 'BookController', 'createLoan');
+$router->add('loan-receipt', 'BookController', 'receipt');
+$router->add('e-library', 'BookController', 'readerPortal');
+$router->add('read-book', 'BookController', 'readBook');
+$router->add('member-profile', 'MemberController', 'profile');
+$router->add('member-profile-update', 'MemberController', 'updateProfile');
+
 $router->add('settings', 'SettingsController', 'show');
 $router->add('save-settings', 'SettingsController', 'save');
 
@@ -165,7 +193,7 @@ $injection = <<<HTML
         </div>
     </div>
 </div>
-<img src="https://kwetuart.org/wp-content/uploads/2021/05/ECKA-logo-website-dark.png" referrerpolicy="no-referrer" class="kwetu-watermark" alt="Kwetu Art">
+<img src="assets/logo.png" class="kwetu-watermark" alt="Médiathèque Logo">
 
 <script>
 let confirmCallback = null;

@@ -84,6 +84,7 @@ class ScanController extends Controller {
      *     et heure_fin_estimee = saisie || 17:00 par défaut
      */
     public function signPresence() {
+        \App\Core\Auth::check();
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             $this->json(['status' => 'error', 'message' => 'Méthode non autorisée']);
             return;
@@ -93,59 +94,55 @@ class ScanController extends Controller {
         $machine_code  = trim($_POST['machine_code']       ?? '');
         $heure_fin_est = trim($_POST['heure_fin_estimee']  ?? '');
 
-        if (!$member_id || !$machine_code) {
-            $this->json(['status' => 'error', 'message' => 'Données manquantes']);
+        if (!$member_id) {
+            $this->json(['status' => 'error', 'message' => 'Membre non identifié']);
             return;
         }
 
+        $sessionModel = new \App\Models\Session();
         $settingModel = new \App\Models\Setting();
         $closingTime = $settingModel->getSettings()['closing_time'];
-        $closingTimeHm = date('H:i', strtotime($closingTime));
 
-        // Si aucune heure saisie → fermeture par défaut
-        if (!$heure_fin_est) {
-            $heure_fin_est = $closingTimeHm;
+        // SCÉNARIO A : Agent de Sécurité (Simple Enregistrement d'Entrée)
+        if ($_SESSION['role'] === 'Securite') {
+            $alreadyIn = $sessionModel->getPendingEntrance();
+            foreach($alreadyIn as $p) {
+                if($p['member_id'] == $member_id) {
+                    $this->json(['status' => 'error', 'message' => 'Membre déjà marqué comme entré']);
+                    return;
+                }
+            }
+            
+            $sessionModel->createEntrance($member_id, date('Y-m-d'));
+            $this->json(['status' => 'success', 'message' => 'Entrée physique validée']);
+            return;
         }
 
-        // Valider format HH:MM
+        // SCÉNARIO B : Chef de Médiathèque / Admin (Attribution Machine)
+        if (!$machine_code) {
+            $this->json(['status' => 'error', 'message' => 'Veuillez assigner une machine']);
+            return;
+        }
+
+        $closingTimeHm = date('H:i', strtotime($closingTime));
+        if (!$heure_fin_est) $heure_fin_est = $closingTimeHm;
+
         if (!preg_match('/^\d{2}:\d{2}$/', $heure_fin_est)) {
             $this->json(['status' => 'error', 'message' => 'Format heure invalide (HH:MM)']);
             return;
         }
 
-        // L'heure doit être dans le futur (ou égale à l'heure par défaut, on tolère)
-        [$h, $m] = explode(':', $heure_fin_est);
-        $finTs = mktime((int)$h, (int)$m, 0);
-        if ($finTs <= time() && $heure_fin_est !== $closingTimeHm) {
-            $this->json(['status' => 'error', 'message' => "L'heure de départ doit être dans le futur"]);
-            return;
-        }
-
-        $sessionModel = new \App\Models\Session();
         $machineModel = new \App\Models\Machine();
-
-        // ── 0. Nettoyage global auto (sessions des jours passés) ────────────────
         $sessionModel->autoClosePastSessions($closingTime);
-
-        // ── 1. Clôturer toute session ouverte de CE MEMBRE aujourd'hui ──────────
         $sessionModel->terminateForMemberToday($member_id);
-
-        // ── 2. Clôturer toute session ouverte sur CETTE MACHINE aujourd'hui ──────
         $sessionModel->terminateForMachineToday($machine_code);
-
-        // ── 3. Libérer la machine avant de la réattribuer ────────────────────────
         $machineModel->setStatus($machine_code, 'Libre');
 
-        // ── 4. Créer la machine si elle n'existe pas ─────────────────────────────
-        $machine = $machineModel->getByCode($machine_code);
-        if (!$machine) {
+        if (!$machineModel->getByCode($machine_code)) {
             $machineModel->autoCreate($machine_code, "Poste $machine_code");
         }
 
-        // ── 5. Insérer la nouvelle session ────────────────────────────────────────
         $sessionModel->createWithEstimate($member_id, $machine_code, date('Y-m-d'), $heure_fin_est . ':00');
-
-        // ── 6. Marquer la machine comme occupée ───────────────────────────────────
         $machineModel->setStatus($machine_code, 'Occupé');
 
         $this->json(['status' => 'success', 'message' => 'Présence enregistrée']);
@@ -181,23 +178,63 @@ class ScanController extends Controller {
      * et dont l'alerte n'a pas encore été envoyée.
      */
     public function checkAlerts() {
-        $now = date('H:i:s'); // ex: "14:41:48"
+        $now = date('H:i:s');
         $sessionModel = new \App\Models\Session();
         $settingModel = new \App\Models\Setting();
         $closingTime = $settingModel->getSettings()['closing_time'];
 
-        // Cherche les sessions actives dont l'alerte n'a pas encore été envoyée
         $alerts = $sessionModel->getExpiredEstimates($closingTime);
-
         if (!empty($alerts)) {
             $ids = array_column($alerts, 'id');
             $sessionModel->markAlertsAsSent($ids);
         }
 
-        // Aussi clôturer automatiquement les sessions des jours précédents
         $sessionModel->autoClosePastSessions($closingTime);
-
         $this->json(['alerts' => $alerts, 'server_time' => $now]);
+    }
+
+    public function finalizeSession() {
+        \App\Core\Auth::check();
+        
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->json(['status' => 'error', 'message' => 'Méthode non autorisée']);
+            return;
+        }
+
+        $session_id    = (int) ($_POST['session_id'] ?? 0);
+        $machine_code  = trim($_POST['machine_code'] ?? '');
+        $book_id       = (int) ($_POST['book_id'] ?? 0);
+        $heure_fin_est = trim($_POST['heure_fin_estimee'] ?? '');
+
+        if (!$session_id) {
+            $this->json(['status' => 'error', 'message' => 'Session introuvable']);
+            return;
+        }
+
+        $sessionModel = new \App\Models\Session();
+        $machineModel = new \App\Models\Machine();
+
+        // Cas PC
+        if ($machine_code) {
+             if (!$machineModel->getByCode($machine_code)) {
+                $machineModel->autoCreate($machine_code, "Poste $machine_code");
+            }
+            $sessionModel->assignMachineToSession($session_id, $machine_code, $heure_fin_est);
+            $machineModel->setStatus($machine_code, 'Occupé');
+            $this->json(['status' => 'success', 'message' => 'Machine attribuée avec succès']);
+            return;
+        }
+
+        // Cas Livre
+        if ($book_id) {
+            $bookModel = new \App\Models\Book();
+            $sessionModel->assignBookToSession($session_id, $book_id);
+            $bookModel->setStatus($book_id, 'En Lecture Interne'); 
+            $this->json(['status' => 'success', 'message' => 'Livre attribué avec succès']);
+            return;
+        }
+
+        $this->json(['status' => 'error', 'message' => 'Veuillez choisir une ressource']);
     }
 }
 ?>
