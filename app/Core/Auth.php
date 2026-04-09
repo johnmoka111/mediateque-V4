@@ -16,6 +16,7 @@ class Auth {
         $_SESSION['username'] = $user['username'];
         $_SESSION['role'] = $user['role'] ?? 'Admin';
         $_SESSION['nom_agent'] = $user['nom_agent'] ?? $user['username'];
+        $_SESSION['photo'] = $user['photo'] ?? 'default_admin.png';
     }
 
     public static function logout() {

@@ -9,12 +9,16 @@
     <style>
         body { font-family: 'Outfit', sans-serif; -webkit-font-smoothing: antialiased; background: #f8fafc; }
         .card { border: 1px solid #e2e8f0; border-radius: 1.5rem; background: white; }
-        /* Safe Area support is now handled via Tailwind env() classes */
     </style>
 </head>
+<?php
+    $projectRoot = '/MEDIATEQUE-eckart/';
+    $uploadDir = $projectRoot . 'uploads/';
+    $role = $_SESSION['role'] ?? 'Agent';
+?>
 <body class="h-full italic">
 
-    <!-- Premium Header -->
+    <!-- Premium Header (Desktop) -->
     <header class="bg-white border-b border-gray-100 sticky top-0 z-50">
         <div class="mx-auto max-w-7xl px-6 h-20 flex items-center justify-between">
             <div class="flex items-center space-x-4">
@@ -28,10 +32,10 @@
             <nav class="hidden md:flex items-center space-x-8 text-[9px] font-black uppercase tracking-widest text-gray-400">
                 <a href="dashboard" class="text-indigo-600">Vue d'ensemble</a>
                 <a href="members-list" class="hover:text-indigo-600 transition-colors">Membres</a>
-                <a href="manage-machines" class="hover:text-indigo-600 transition-colors">Postes</a>
+                <a href="manage-machines" class="hover:text-indigo-600 transition-colors">Postes PC</a>
                 <a href="library" class="hover:text-indigo-600 transition-colors">Bibliothèque</a>
-                <a href="reports" class="hover:text-indigo-600 transition-colors">Analytique</a>
-                <?php if($_SESSION['role'] === 'SuperAdmin'): ?>
+                <a href="agents" class="hover:text-indigo-600 transition-colors">Personnel</a>
+                <?php if($role === 'SuperAdmin'): ?>
                 <a href="audit-logs" class="hover:text-red-500 transition-colors text-red-400">Audit</a>
                 <?php endif; ?>
             </nav>
@@ -266,26 +270,20 @@
 
     <script>
     let assignmentMemberId = null; 
-
     function openAssignmentModal(data) {
         assignmentMemberId = data.member_id;
         document.getElementById('ass-session-id').value = data.id;
         document.getElementById('ass-photo').src = 'uploads/' + data.photo;
         document.getElementById('ass-name').innerText = data.nom + ' ' + data.postnom;
         document.getElementById('ass-plan').innerText = data.formule_abonnement;
-        
-        const isPC = !data.formule_abonnement.toLowerCase().includes('livre'); 
-        document.getElementById('pc-assignment-block').classList.toggle('hidden', !isPC);
-        document.getElementById('book-assignment-block').classList.toggle('hidden', isPC);
-        
+        const isBC = data.formule_abonnement.toLowerCase().includes('livre');
+        document.getElementById('pc-assignment-block').classList.toggle('hidden', isBC);
+        document.getElementById('book-assignment-block').classList.toggle('hidden', !isBC);
         const now = new Date(); const d = new Date(now.getTime() + 60*60*1000);
         document.getElementById('ass-heure-fin').value = d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0');
-        
         document.getElementById('assign-modal').classList.remove('hidden');
     }
-
     function closeAssignModal() { document.getElementById('assign-modal').classList.add('hidden'); }
-
     function searchBooksAssignment(q) {
         if(q.length < 2) { document.getElementById('ass-book-results').classList.add('hidden'); return; }
         fetch('search-books?q=' + encodeURIComponent(q)).then(r => r.json()).then(books => {
@@ -295,18 +293,13 @@
                     const i = document.createElement('div');
                     i.className = 'p-5 hover:bg-gray-50 flex items-center space-x-5 cursor-pointer border-b border-gray-50 last:border-0';
                     i.innerHTML = `<img src="uploads/${b.couverture}" class="w-10 h-14 rounded-lg object-cover grayscale"><div><p class="text-[11px] font-black uppercase text-gray-900 italic">${b.titre}</p><p class="text-[8px] font-bold text-gray-400 uppercase mt-1">#${b.id}</p></div>`;
-                    i.onclick = () => { 
-                        document.getElementById('ass-book-id').value = b.id; 
-                        document.getElementById('ass-book-query').value = b.titre; 
-                        res.classList.add('hidden'); 
-                    };
+                    i.onclick = () => { document.getElementById('ass-book-id').value = b.id; document.getElementById('ass-book-query').value = b.titre; res.classList.add('hidden'); };
                     res.appendChild(i);
                 });
                 res.classList.remove('hidden');
             } else { res.innerHTML = '<p class="p-5 text-[9px] uppercase font-black text-gray-300 italic text-center">Aucun ouvrage trouvé</p>'; res.classList.remove('hidden'); }
         });
     }
-
     document.getElementById('assign-form').addEventListener('submit', function(e) {
         e.preventDefault();
         const p = new URLSearchParams();
@@ -314,9 +307,7 @@
         p.append('machine_code', document.getElementById('ass-machine').value);
         p.append('book_id', document.getElementById('ass-book-id').value);
         p.append('heure_fin_estimee', document.getElementById('ass-heure-fin').value);
-        fetch('finalize-session', { method: 'POST', body: p }).then(r => r.json()).then(data => {
-            if (data.status === 'success') location.reload(); else alert(data.message);
-        });
+        fetch('finalize-session', { method: 'POST', body: p }).then(r => r.json()).then(data => { if (data.status === 'success') location.reload(); else alert(data.message); });
     });
     </script>
 </body>

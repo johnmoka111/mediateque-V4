@@ -470,5 +470,57 @@ class AdminController extends Controller {
             'dateStart' => $dateStart
         ]);
     }
+
+    public function profile() {
+        \App\Core\Auth::check();
+        $db = (new \App\Core\Model())->db;
+        $stmt = $db->prepare("SELECT * FROM users WHERE id = ?");
+        $stmt->execute([$_SESSION['user_id']]);
+        $user = $stmt->fetch();
+        $this->view('admin_profile', ['user' => $user]);
+    }
+
+    public function updateProfile() {
+        \App\Core\Auth::check();
+        $db = (new \App\Core\Model())->db;
+        $name = $_POST['nom_agent'];
+        $username = $_POST['username'];
+        $pass = $_POST['new_password'];
+        $id = $_SESSION['user_id'];
+        
+        $photoName = null;
+        if (isset($_FILES['photo']) && $_FILES['photo']['error'] === UPLOAD_ERR_OK) {
+            $tmp = $_FILES['photo']['tmp_name'];
+            $ext = pathinfo($_FILES['photo']['name'], PATHINFO_EXTENSION);
+            $photoName = 'admin_' . $id . '_' . time() . '.' . $ext;
+            move_uploaded_file($tmp, __DIR__ . '/../../uploads/' . $photoName);
+        }
+
+        if ($photoName) {
+            if (!empty($pass)) {
+                $hashed = password_hash($pass, PASSWORD_DEFAULT);
+                $stmt = $db->prepare("UPDATE users SET nom_agent = ?, username = ?, password = ?, photo = ? WHERE id = ?");
+                $stmt->execute([$name, $username, $hashed, $photoName, $id]);
+            } else {
+                $stmt = $db->prepare("UPDATE users SET nom_agent = ?, username = ?, photo = ? WHERE id = ?");
+                $stmt->execute([$name, $username, $photoName, $id]);
+            }
+            $_SESSION['photo'] = $photoName;
+        } else {
+            if (!empty($pass)) {
+                $hashed = password_hash($pass, PASSWORD_DEFAULT);
+                $stmt = $db->prepare("UPDATE users SET nom_agent = ?, username = ?, password = ? WHERE id = ?");
+                $stmt->execute([$name, $username, $hashed, $id]);
+            } else {
+                $stmt = $db->prepare("UPDATE users SET nom_agent = ?, username = ? WHERE id = ?");
+                $stmt->execute([$name, $username, $id]);
+            }
+        }
+
+        $_SESSION['nom_agent'] = $name;
+        $_SESSION['username'] = $username;
+        header('Location: admin-profile?success=1');
+        exit();
+    }
 }
 ?>

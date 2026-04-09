@@ -66,6 +66,8 @@ $router->add('member-renew', 'AdminController', 'renewMember');
 $router->add('member-suspend', 'AdminController', 'toggleSuspend');
 $router->add('member-delete', 'AdminController', 'deleteMember');
 $router->add('bulk-delete-members', 'AdminController', 'bulkDeleteMembers');
+$router->add('admin-profile', 'AdminController', 'profile');
+$router->add('admin-profile-update', 'AdminController', 'updateProfile');
 
 // Bibliothèque
 $router->add('library', 'BookController', 'index');
@@ -77,6 +79,9 @@ $router->add('loan-book', 'BookController', 'createLoan');
 $router->add('loan-receipt', 'BookController', 'receipt');
 $router->add('e-library', 'BookController', 'readerPortal');
 $router->add('read-book', 'BookController', 'readBook');
+$router->add('my-favorites', 'BookController', 'myFavorites');
+$router->add('log-read', 'BookController', 'logReadingTime');
+$router->add('toggle-favorite', 'BookController', 'toggleFavorite');
 $router->add('member-profile', 'MemberController', 'profile');
 $router->add('member-profile-update', 'MemberController', 'updateProfile');
 

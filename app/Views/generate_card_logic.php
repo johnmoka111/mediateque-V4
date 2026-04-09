@@ -8,6 +8,49 @@ if (!isset($member)) {
     die("Membre non chargé.");
 }
 
+/**
+ * Convertit n'importe quelle image en JPEG temporaire pour FPDF.
+ * FPDF ne supporte que les vrais fichiers JPEG (pas WebP, PNG, GIF).
+ * Retourne le chemin vers un JPEG (original ou converti), ou null si échec.
+ */
+function toJpegForFpdf(string $path): ?string {
+    if (!file_exists($path)) return null;
+
+    $info = @getimagesize($path);
+    if (!$info) return null;
+
+    $mime = $info['mime'];
+
+    // Déjà un vrai JPEG → pas de conversion nécessaire
+    if ($mime === 'image/jpeg') return $path;
+
+    // Charger l'image source via GD selon son type réel
+    $img = null;
+    switch ($mime) {
+        case 'image/png':  $img = @imagecreatefrompng($path);  break;
+        case 'image/webp': $img = @imagecreatefromwebp($path); break;
+        case 'image/gif':  $img = @imagecreatefromgif($path);  break;
+        case 'image/bmp':  $img = @imagecreatefrombmp($path);  break;
+        default: return null;
+    }
+    if (!$img) return null;
+
+    // Fond blanc pour gérer la transparence (PNG, WebP avec alpha)
+    $w  = imagesx($img);
+    $h  = imagesy($img);
+    $bg = imagecreatetruecolor($w, $h);
+    imagefill($bg, 0, 0, imagecolorallocate($bg, 255, 255, 255));
+    imagecopy($bg, $img, 0, 0, 0, 0, $w, $h);
+    imagedestroy($img);
+
+    // Sauvegarder en JPEG temporaire
+    $tmp = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'fpdf_conv_' . md5($path) . '.jpg';
+    imagejpeg($bg, $tmp, 92);
+    imagedestroy($bg);
+
+    return $tmp;
+}
+
 // Utilisation de AlphaPDF (déjà défini dans AdminController)
 $pdf = new \App\Controllers\AlphaPDF('P', 'mm', array(54, 85.6)); 
 $pdf->AddPage();
@@ -41,7 +84,10 @@ $pdf->SetXY(35, 4);
 $pdf->Cell(15, 3, 'MEDIATECH', 0, 0, 'R');
 
 // 6. PHOTO (Circular à l'intersection)
-$photoPath = 'uploads/' . ($member['photo'] ?: 'default.png');
+$rawPhotoPath = 'uploads/' . ($member['photo'] ?: 'default.png');
+// Convertir en vrai JPEG si nécessaire (WebP, PNG, etc.)
+$photoPath = toJpegForFpdf($rawPhotoPath) ?? $rawPhotoPath;
+$tempJpeg  = ($photoPath !== $rawPhotoPath) ? $photoPath : null; // pour suppression après usage
 if (file_exists($photoPath)) {
     // Position Y à 22mm (32 - 10) pour être à cheval
     $pdf->ClippingCircle(27, 28, 11); 
@@ -107,3 +153,8 @@ $pdf->Cell(54, 3, 'PASS NUMERIQUE CERTIFIE', 0, 0, 'C');
 
 ob_clean();
 $pdf->Output('I', 'Carte_' . $member['nom'] . '.pdf');
+
+// Nettoyage : supprimer le JPEG temporaire s'il a été créé par la conversion
+if ($tempJpeg && file_exists($tempJpeg)) {
+    @unlink($tempJpeg);
+}

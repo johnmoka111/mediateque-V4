@@ -1,221 +1,349 @@
+<?php
+    $bookModel = new \App\Models\Book();
+    $memberModel = new \App\Models\Member();
+    
+    // Lazy Migration
+    try {
+        $bookModel->db->exec("CREATE TABLE IF NOT EXISTS member_reading_progress (id INT AUTO_INCREMENT PRIMARY KEY, member_id INT, book_id INT, last_page INT, total_pages INT, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, UNIQUE KEY member_book (member_id, book_id))");
+    } catch(\Exception $e) {}
+
+    $books = $bookModel->getAll();
+    $myFavorites = $bookModel->getPersonalFavorites($_SESSION['member_id']);
+    $currentMember = $memberModel->getById($_SESSION['member_id']);
+    
+    $types = array_unique(array_column($books, 'type'));
+?>
 <!DOCTYPE html>
-<html lang="fr" class="h-full bg-slate-50">
+<html lang="fr" class="h-full">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>E-Library | ECKA. MEDIATECH</title>
+    <title>Bibliothèque ECKA | Apple Books Style</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Outfit:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
     <style> 
-        body { font-family: 'Outfit', sans-serif; background-color: #f8fafc; color: #0f172a; -webkit-font-smoothing: antialiased; }
-        .book-card { transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
-        .book-card:hover { transform: translateY(-10px) scale(1.02); }
-        .shelf-bg { background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%); }
+        /* 💻 DESKTOP: APPLE BOOKS MINIMALIST STYLE */
+        @media (min-width: 768px) {
+            body { font-family: 'Inter', sans-serif; background-color: #F9FAFB; color: #111827; }
+            .desktop-card { cursor: pointer; transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+            .desktop-card:hover { transform: translateY(-8px); }
+            .desktop-aspect { aspect-ratio: 2/3; border-radius: 12px; overflow: hidden; position: relative; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
+            .desktop-card:hover .desktop-aspect { box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15); }
+            .tab-btn { padding: 8px 24px; border-radius: 9999px; transition: all 0.3s; font-size: 14px; font-weight: 600; color: #6b7280; }
+            .tab-btn:hover { background: #f3f4f6; color: #111827; }
+            .tab-btn.active { background: #000000; color: #ffffff; }
+        }
+
+        /* Modal Premium Overrides */
+        .premium-description { font-family: 'Playfair Display', serif; line-height: 1.8; color: #4b5563; }
+
+        /* 📱 MOBILE: HIGH-END NATIVE APP STYLE (Dribbble/iOS) */
+        @media (max-width: 767px) {
+            body { font-family: 'Outfit', sans-serif; background-color: #f8fafc; color: #0f172a; }
+            .mobile-hero-card { border-radius: 2.5rem; background: linear-gradient(165deg, #020617 0%, #1e293b 100%); position: relative; overflow: hidden; }
+            .mobile-book-card { border-radius: 1.8rem; overflow: hidden; aspect-ratio: 2/3; box-shadow: 0 20px 40px -10px rgba(0,0,0,0.12); border: 4px solid #ffffff; }
+            .pill-mobile { padding: 12px 28px; border-radius: 1.5rem; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); background: #ffffff; color: #94a3b8; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02); }
+            .pill-mobile.active { background: #000000; color: #ffffff; box-shadow: 0 15px 30px -5px rgba(0,0,0,0.2); transform: scale(1.05); }
+            .bottom-nav { background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(30px); border-radius: 3rem; border: 1px solid rgba(255,255,255,0.05); }
+            
+            /* Bottom Sheet Animation */
+            #details-modal.mobile-sheet { align-items: flex-end; padding: 0; }
+            #details-modal.mobile-sheet .modal-body { border-radius: 3.5rem 3.5rem 0 0; animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1); height: 85vh; width: 100%; max-width: 100%; }
+            @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .progress-micro { height: 2px; background: #3b82f6; position: absolute; bottom: 0; left: 0; }
     </style>
 </head>
 <body class="h-full italic">
 
-    <!-- Mobile-First Header -->
-    <header class="bg-white/80 backdrop-blur-md border-b border-gray-100 sticky top-0 z-50">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 h-20 flex items-center justify-between">
-            <div class="flex items-center space-x-3">
-                <div class="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-indigo-200">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
-                </div>
-                <h1 class="text-sm font-black uppercase tracking-tight hidden sm:block">Médiathèque Numérique</h1>
+    <!-- DESKTOP HEADER (Apple Books Glassmorphism) -->
+    <header class="hidden md:block fixed top-0 left-0 right-0 h-24 z-[9999] px-10 bg-white shadow-sm border-b border-slate-100">
+        <div class="max-w-[1440px] mx-auto h-full flex items-center justify-between">
+            <div class="flex items-center space-x-6">
+                 <div class="h-16 overflow-hidden">
+                      <img src="assets/logo.png" class="h-full w-auto object-contain brightness-0 grayscale transition-all hover:grayscale-0 hover:brightness-100 duration-500" alt="ECKA Logo">
+                 </div>
+                 <div class="w-[1px] h-8 bg-slate-200"></div>
             </div>
 
-            <div class="flex items-center space-x-4">
-                <a href="member-profile" class="flex items-center space-x-3 hover:opacity-80 transition-opacity">
-                    <div class="text-right hidden md:block">
-                        <p class="text-[10px] font-black text-gray-950 uppercase leading-none"><?php echo $_SESSION['member_name']; ?></p>
-                        <p class="text-[8px] font-bold text-indigo-500 uppercase tracking-widest mt-1">Édition Profil</p>
-                    </div>
-                    <?php 
-                        $memberModel = new \App\Models\Member();
-                        $currentMember = $memberModel->getById($_SESSION['member_id']);
-                    ?>
-                    <div class="w-10 h-10 rounded-full border-2 border-indigo-100 p-0.5 shadow-lg shadow-indigo-100/50">
-                        <img src="uploads/<?php echo $currentMember['photo']; ?>" class="w-full h-full object-cover rounded-full">
-                    </div>
-                </a>
-                <a href="logout" class="w-10 h-10 flex items-center justify-center text-gray-400 hover:text-red-600 transition-colors">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
-                </a>
+            <div class="flex-1 max-w-xl mx-20 relative">
+                <input type="text" id="desktop-search" placeholder="Rechercher un ouvrage..." class="w-full bg-[#f3f4f6] rounded-full py-4 pl-14 pr-6 text-sm outline-none focus:bg-white focus:ring-4 focus:ring-slate-100 transition-all font-medium">
+                <svg class="absolute left-6 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+            </div>
+
+            <!-- Profile with Dropdown -->
+            <div class="relative flex items-center space-x-6 border-l border-slate-100 pl-8 ml-6">
+                 <a href="my-favorites" class="text-xs font-bold uppercase tracking-widest text-slate-400 hover:text-black transition-all">Ma Liste</a>
+                 
+                 <div class="relative group">
+                     <button id="profile-trigger" class="flex items-center space-x-4 focus:outline-none">
+                          <img src="uploads/<?php echo $currentMember['photo']; ?>" class="w-11 h-11 rounded-full border-2 border-white shadow-md hover:shadow-xl transition-all object-cover">
+                          <svg class="w-3 h-3 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M19 9l-7 7-7-7"></path></svg>
+                     </button>
+                                    <!-- Premium Dropdown Menu -->
+                     <div id="profile-dropdown" class="absolute right-0 top-16 w-64 bg-white rounded-[2rem] shadow-[0_20px_50px_rgba(0,0,0,0.2)] border border-slate-100 p-4 opacity-0 scale-95 pointer-events-none transition-all duration-300 z-[10000]">
+                          <div class="px-6 py-4 border-b border-slate-50 mb-2">
+                               <p class="text-[9px] font-black text-blue-600 uppercase tracking-widest mb-1">Session Active</p>
+                               <p class="text-[14px] font-bold text-slate-900 truncate"><?php echo $_SESSION['member_name']; ?></p>
+                          </div>
+                          <a href="member-profile" class="flex items-center space-x-4 px-6 py-4 rounded-3xl hover:bg-slate-50 transition-all font-bold text-slate-900 text-xs uppercase italic">
+                               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                               <span>Modifier Profil</span>
+                          </a>
+                          <div class="h-[1px] bg-slate-50 my-2"></div>
+                          <a href="logout" class="flex items-center space-x-4 px-6 py-4 rounded-3xl hover:bg-rose-50 text-rose-500 transition-all font-bold text-xs uppercase italic">
+                               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+                               <span>Déconnexion</span>
+                          </a>
+                     </div>
+ </div>
+                 </div>
             </div>
         </div>
     </header>
 
-    <main class="mx-auto max-w-7xl px-4 sm:px-6 py-10">
-        
-        <!-- Welcome Hero -->
-        <section class="mb-12 relative overflow-hidden rounded-[2.5rem] bg-slate-900 p-8 sm:p-12 text-white">
-            <div class="relative z-10 max-w-2xl">
-                <h2 class="text-3xl sm:text-5xl font-black italic uppercase tracking-tighter leading-none mb-6">Salut, <?php echo explode(' ', $_SESSION['member_name'])[0]; ?> !</h2>
-                <p class="text-xs sm:text-sm font-bold text-slate-400 uppercase tracking-[0.2em] mb-8 leading-relaxed">Bienvenue dans votre espace de savoir. Des milliers de pages vous attendent, sans quitter votre écran.</p>
-                <div class="flex flex-wrap gap-4">
-                    <div class="px-6 py-3 bg-white/10 backdrop-blur-md rounded-2xl border border-white/5 text-[10px] font-black uppercase tracking-widest">Digital Reader Pro</div>
-                    <div class="px-6 py-3 bg-indigo-600 rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-xl shadow-indigo-900/40 italic">Catalogue Ouvert</div>
+    <!-- MOBILE DASHBOARD (Pure Native App Experience) -->
+    <div class="md:hidden min-h-screen pb-32">
+        <header class="p-8 pb-4 flex justify-between items-center">
+            <div>
+                 <p class="text-slate-400 text-[10px] font-black uppercase tracking-[0.3em] mb-1 italic">Bonjour 👋</p>
+                 <h2 class="text-3xl font-black text-slate-950 tracking-tighter italic leading-none"><?php echo explode(' ', $_SESSION['member_name'])[0]; ?> !</h2>
+            </div>
+            <img src="uploads/<?php echo $currentMember['photo']; ?>" class="w-12 h-12 rounded-[1.3rem] shadow-2xl object-cover border-2 border-white">
+        </header>
+
+        <!-- Dynamic Hero (Last Fav / Slide Style) -->
+        <?php if(!empty($myFavorites)): $latest = $myFavorites[0]; ?>
+        <section class="px-6 mb-12">
+            <div class="mobile-hero-card p-8 shadow-2xl shadow-slate-900/10 min-h-[300px] flex flex-col justify-between" onclick="showBookDetails(<?php echo htmlspecialchars(json_encode($latest)); ?>)">
+                <div class="flex justify-between items-start mb-6">
+                    <div class="flex-1 pr-4">
+                        <span class="inline-block px-3 py-1 bg-white/10 rounded-full text-[8px] font-black text-white/60 uppercase tracking-widest mb-4 italic">Reprendre la lecture</span>
+                        <h3 class="text-white text-3xl font-black italic leading-[1.1] mb-4"><?php echo htmlspecialchars($latest['titre']); ?></h3>
+                        <p class="text-white/50 text-[11px] font-medium leading-relaxed italic line-clamp-3 mb-4">
+                            <?php echo htmlspecialchars($latest['description'] ?? 'Poursuivez votre exploration de cette œuvre exceptionnelle dans votre espace personnel.'); ?>
+                        </p>
+                    </div>
+                    <div class="w-24 h-32 rounded-2xl overflow-hidden shadow-2xl rotate-6 flex-shrink-0 border-2 border-white/10">
+                        <img src="uploads/<?php echo $latest['couverture']; ?>" class="w-full h-full object-cover">
+                    </div>
+                </div>
+                
+                <div class="bg-white/5 p-5 rounded-3xl flex items-center justify-between border border-white/5">
+                     <div class="flex-1 mr-8">
+                         <?php $progress = $bookModel->getReadingProgress($_SESSION['member_id'], $latest['id']); ?>
+                         <div class="flex justify-between text-[8px] text-white/40 font-black uppercase mb-3 italic tracking-widest">
+                             <span>Progression</span>
+                             <span><?php echo $progress; ?>%</span>
+                         </div>
+                         <div class="h-1 bg-white/10 rounded-full overflow-hidden">
+                             <div class="h-full bg-blue-500 rounded-full" style="width: <?php echo $progress; ?>%"></div>
+                         </div>
+                     </div>
+                     <button class="w-14 h-14 bg-white rounded-2xl flex items-center justify-center text-slate-950 shadow-2xl active:scale-90 transition-transform flex-shrink-0">
+                          <svg class="w-7 h-7" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg>
+                     </button>
                 </div>
             </div>
-            <div class="absolute right-0 bottom-0 opacity-10 translate-x-20 translate-y-20">
-                 <svg class="w-96 h-96" fill="currentColor" viewBox="0 0 24 24"><path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
-            </div>
         </section>
+        <?php endif; ?>
 
-        <!-- Search & Filter Area -->
-        <div class="mb-12 space-y-6">
+        <!-- Search Mobile -->
+        <div class="px-6 mb-10">
             <div class="relative">
-                <input type="text" id="search-input" placeholder="RECHERCHER UN LIVRE, UN AUTEUR..." class="w-full bg-white border border-gray-200 rounded-3xl px-8 py-6 font-black text-[10px] uppercase tracking-widest focus:ring-2 focus:ring-indigo-600 outline-none shadow-sm shadow-slate-100 transition-all pl-16">
-                <svg class="w-6 h-6 absolute left-6 top-1/2 -translate-y-1/2 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
-            </div>
-            
-            <div class="flex items-center space-x-3 overflow-x-auto pb-4 scrollbar-hide no-scrollbar">
-                <button onclick="filterBooks('all')" class="filter-btn active px-6 py-3 bg-indigo-600 text-white rounded-2xl text-[9px] font-black uppercase tracking-widest transition-all whitespace-nowrap shadow-lg shadow-indigo-100 italic">Tous</button>
-                <?php 
-                    $types = array_unique(array_column($books, 'type'));
-                    foreach($types as $type): 
-                ?>
-                <button onclick="filterBooks('<?php echo $type; ?>')" class="filter-btn px-6 py-3 bg-white text-gray-400 border border-gray-100 rounded-2xl text-[9px] font-black uppercase tracking-widest transition-all hover:border-indigo-600 hover:text-indigo-600 whitespace-nowrap shadow-sm italic"><?php echo $type; ?></button>
-                <?php endforeach; ?>
+                <input type="text" id="mobile-search" placeholder="Rechercher..." class="w-full bg-slate-50 border-none rounded-[1.5rem] py-5 px-12 text-sm font-bold text-slate-900 italic focus:bg-slate-100 outline-none">
+                <svg class="absolute left-5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
             </div>
         </div>
 
-        <!-- Book Shelf -->
-        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6 sm:gap-10" id="book-shelf">
-            <?php foreach($books as $book): ?>
-            <div class="book-card group cursor-pointer" data-type="<?php echo $book['type']; ?>" data-title="<?php echo strtolower($book['titre']); ?>" onclick="showBookDetails(<?php echo htmlspecialchars(json_encode($book)); ?>)">
-                <div class="aspect-[3/4] rounded-[2rem] overflow-hidden shadow-xl shadow-slate-200 mb-5 relative bg-white p-1">
-                    <img src="uploads/<?php echo $book['couverture']; ?>" alt="<?php echo $book['titre']; ?>" class="w-full h-full object-cover rounded-[1.8rem]">
-                    <div class="absolute inset-0 bg-slate-900/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center p-6">
-                         <span class="px-5 py-3 bg-white text-slate-900 rounded-xl text-[8px] font-black uppercase tracking-widest transform translate-y-4 group-hover:translate-y-0 transition-transform">Voir Détails</span>
-                    </div>
-                </div>
-                <h3 class="text-[10px] font-black uppercase truncate leading-none mb-2 px-1"><?php echo htmlspecialchars($book['titre']); ?></h3>
-                <div class="flex items-center justify-between px-1">
-                    <p class="text-[7px] font-black text-indigo-500 uppercase tracking-widest italic"><?php echo $book['type']; ?></p>
-                    <?php if($book['file_path']): ?>
-                        <div class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></div>
-                    <?php endif; ?>
-                </div>
-            </div>
+        <!-- Dynamic Mobile Tabs -->
+        <div class="flex space-x-3 overflow-x-auto no-scrollbar px-6 mb-8">
+            <button onclick="filterBooks('all')" class="pill-mobile active">Tout</button>
+            <?php foreach($types as $type): ?>
+            <button onclick="filterBooks('<?php echo $type; ?>')" class="pill-mobile"><?php echo $type; ?></button>
             <?php endforeach; ?>
         </div>
 
-        <?php if(empty($books)): ?>
-            <div class="py-24 text-center">
-                <p class="text-[10px] font-black text-gray-400 uppercase tracking-[0.4em] italic leading-tight">Aucun livre disponible<br><span class="text-[8px] mt-2 block opacity-50">La bibliothèque numérique est en cours de déploiement</span></p>
+        <!-- Mobile Shelf -->
+        <div class="grid grid-cols-2 gap-8 px-6" id="book-shelf-mobile">
+            <?php foreach($books as $book): ?>
+            <div class="mobile-card-item group" data-type="<?php echo $book['type']; ?>" data-title="<?php echo strtolower($book['titre']); ?>" onclick="showBookDetails(<?php echo htmlspecialchars(json_encode($book)); ?>)">
+                <div class="mobile-book-card mb-4 relative">
+                    <img src="uploads/<?php echo $book['couverture']; ?>" class="w-full h-full object-cover">
+                    <?php $prog = $bookModel->getReadingProgress($_SESSION['member_id'], $book['id']); ?>
+                    <div class="progress-micro w-full" style="width: <?php echo $prog; ?>%"></div>
+                </div>
+                <h4 class="text-[12px] font-black text-slate-950 truncate px-1 italic uppercase"><?php echo htmlspecialchars($book['titre']); ?></h4>
             </div>
-        <?php endif; ?>
+            <?php endforeach; ?>
+        </div>
+    </div>
 
+    <!-- DESKTOP CONTENT (Apple Style) -->
+    <main class="hidden md:block pt-40 pb-40">
+        <div class="max-w-[1440px] mx-auto px-14">
+            
+            <!-- Sticky Filter Header (Perfectly Aligned) -->
+            <div class="sticky top-24 z-[500] bg-[#f9fafb]/80 backdrop-blur-xl py-8 mb-12 border-b border-transparent transition-all" id="desktop-filter-bar">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-baseline space-x-8">
+                         <h2 class="text-5xl font-bold text-slate-900 tracking-tight leading-none italic">Bibliothèque</h2>
+                         <p class="text-slate-400 font-normal text-sm italic border-l border-slate-200 pl-6">Collection complète des ouvrages numériques</p>
+                    </div>
+                    
+                    <!-- Dynamic Desktop Tabs (Same Line) -->
+                    <nav class="flex bg-slate-200/50 p-1 rounded-full shadow-inner">
+                        <button onclick="filterBooks('all')" class="tab-btn active">Tout l'Espace</button>
+                        <?php foreach($types as $type): ?>
+                        <button onclick="filterBooks('<?php echo $type; ?>')" class="tab-btn"><?php echo $type; ?></button>
+                        <?php endforeach; ?>
+                    </nav>
+                </div>
+            </div>
+
+            <!-- Optimized Desktop Grid (6 columns) -->
+            <div class="grid grid-cols-6 gap-14" id="book-shelf-desktop">
+                <?php foreach($books as $book): ?>
+                <div class="desktop-card group" data-type="<?php echo $book['type']; ?>" data-title="<?php echo strtolower($book['titre']); ?>" onclick="showBookDetails(<?php echo htmlspecialchars(json_encode($book)); ?>)">
+                    <div class="desktop-aspect mb-6">
+                        <img src="uploads/<?php echo $book['couverture']; ?>" alt="<?php echo $book['titre']; ?>">
+                        <?php $prog = $bookModel->getReadingProgress($_SESSION['member_id'], $book['id']); ?>
+                        <div class="progress-micro w-full" style="width: <?php echo $prog; ?>%"></div>
+                    </div>
+                    <div class="px-1">
+                        <h3 class="text-[15px] font-bold text-slate-950 leading-tight mb-1 truncate"><?php echo htmlspecialchars($book['titre']); ?></h3>
+                        <p class="text-[11px] font-medium text-slate-400 uppercase tracking-widest italic"><?php echo $book['type']; ?></p>
+                    </div>
+                </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
     </main>
 
-    <!-- Book Details Modal -->
-    <div id="details-modal" class="fixed inset-0 z-[110] hidden flex items-center justify-center p-4 sm:p-6 bg-slate-950/40 backdrop-blur-xl">
-        <div class="bg-white w-full max-w-2xl rounded-[3rem] overflow-hidden shadow-2xl flex flex-col md:flex-row max-h-[90vh]">
-            <div class="md:w-2/5 relative h-64 md:h-auto bg-slate-100">
-                <img id="modal-cover" src="" class="w-full h-full object-cover">
-                <button onclick="hideBookDetails()" class="absolute top-6 left-6 w-10 h-10 bg-white/20 backdrop-blur-md rounded-xl text-white flex items-center justify-center hover:bg-white/40 transition-all">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M15 19l-7-7 7-7"></path></svg>
-                </button>
-            </div>
-            <div class="md:w-3/5 p-8 sm:p-12 overflow-y-auto">
-                <div class="mb-8">
-                    <span id="modal-type" class="px-3 py-1 bg-indigo-50 text-indigo-600 rounded-lg text-[9px] font-black uppercase italic">CATEGORIE</span>
-                    <h2 id="modal-title" class="text-2xl sm:text-3xl font-black text-gray-900 uppercase italic mt-4 leading-tight tracking-tighter">Titre du livre</h2>
-                </div>
-                
-                <div class="space-y-4 mb-10">
-                    <h4 class="text-[10px] font-bold text-gray-400 uppercase tracking-widest italic">Résumé de l'ouvrage</h4>
-                    <p id="modal-description" class="text-xs font-bold text-gray-500 leading-relaxed uppercase italic opacity-80">Pas de description disponible pour cet ouvrage.</p>
-                </div>
+    <!-- Smartphone Nav (Native Fix) -->
+    <nav class="md:hidden fixed bottom-8 left-8 right-8 bottom-nav px-8 py-6 flex justify-between items-center z-[150] shadow-2xl">
+        <a href="e-library" class="text-white"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg></a>
+        <a href="my-favorites" class="text-slate-600"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg></a>
+        <a href="member-profile" class="text-slate-600"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg></a>
+        <a href="logout" class="text-rose-500"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg></a>
+    </nav>
 
-                <div id="read-btn-container">
-                    <!-- Dynamic link here -->
+    <!-- Details Modal (Dual-Mode: Compact Desktop / Bottom Sheet Mobile) -->
+    <div id="details-modal" class="fixed inset-0 z-[200] hidden flex items-center justify-center p-0 md:p-12 bg-slate-950/70 backdrop-blur-2xl transition-all">
+        <!-- Desktop Modal Box -->
+        <div class="modal-body bg-white w-full md:max-w-2xl md:rounded-[2rem] overflow-hidden shadow-2xl flex flex-col md:flex-row relative">
+            
+            <!-- Mobile Pull Bar -->
+            <div class="md:hidden w-16 h-1.5 bg-slate-200 rounded-full mx-auto my-6 flex-shrink-0"></div>
+
+            <button onclick="hideBookDetails()" class="hidden md:flex absolute top-6 right-6 w-10 h-10 bg-slate-100 rounded-full items-center justify-center z-50 hover:bg-black hover:text-white transition-all shadow-sm">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+
+            <!-- Adaptive Cover Area -->
+            <div class="h-[40vh] md:h-auto md:w-[35%] bg-slate-100 flex-shrink-0">
+                <img id="modal-cover" src="" class="w-full h-full object-cover">
+            </div>
+
+            <!-- Content Area (Split Logic) -->
+            <div class="flex-1 p-8 md:p-10 overflow-y-auto bg-white flex flex-col justify-center">
+                <div class="max-w-full">
+                    <p id="modal-type" class="text-[8px] md:text-[9px] font-black text-blue-600 uppercase tracking-widest mb-3 italic">Typologie</p>
+                    <h2 id="modal-title" class="text-2xl md:text-3xl font-black text-slate-900 leading-tight mb-5 italic">...</h2>
+                    
+                    <div id="modal-description" class="premium-description text-[13px] md:text-[14px] italic mb-8 opacity-70 leading-relaxed text-slate-500">
+                        <!-- Description inserted here -->
+                    </div>
+
+                    <div id="read-btn-container">
+                        <!-- Button inserted here -->
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Smartphone Footer Nav (Enhanced with Safe Area support) -->
-    <nav class="sm:hidden fixed bottom-6 left-6 right-6 bg-white/80 backdrop-blur-2xl border border-white/20 px-8 py-5 flex justify-between items-center z-[100] rounded-[2rem] shadow-2xl shadow-indigo-900/20 mb-[env(safe-area-inset-bottom)]">
-        <a href="e-library" class="text-indigo-600 flex flex-col items-center group">
-            <svg class="w-6 h-6 transition-transform group-active:scale-90" fill="currentColor" viewBox="0 0 24 24"><path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
-            <span class="text-[7px] font-black uppercase mt-1 tracking-tighter">Bio</span>
-        </a>
-        <button onclick="document.querySelector('input').focus()" class="text-gray-400 flex flex-col items-center group">
-            <svg class="w-6 h-6 transition-transform group-active:scale-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
-            <span class="text-[7px] font-black uppercase mt-1 tracking-tighter">Search</span>
-        </button>
-        <a href="member-profile" class="flex flex-col items-center group">
-            <div class="w-9 h-9 rounded-full overflow-hidden border-2 border-indigo-600 shadow-lg shadow-indigo-100 p-0.5 transition-transform group-active:scale-95">
-                <img src="uploads/<?php echo $currentMember['photo']; ?>" class="w-full h-full object-cover rounded-full">
-            </div>
-            <span class="text-[7px] font-black uppercase mt-1 tracking-tighter">Profil</span>
-        </a>
-    </nav>
-
-    <!-- Adjustment div to prevent content clipping on mobile -->
-    <div class="h-32 sm:hidden"></div>
-
     <script>
-        function showBookDetails(book) {
-            document.getElementById('modal-title').textContent = book.titre;
-            document.getElementById('modal-cover').src = 'uploads/' + book.couverture;
-            document.getElementById('modal-type').textContent = book.type;
-            document.getElementById('modal-description').textContent = book.description || "Aucun résumé n'a été fourni pour cet ouvrage. Vous pouvez toutefois lancer la lecture s'il dispose d'une version numérique.";
-            
-            const btnContainer = document.getElementById('read-btn-container');
-            if(book.file_path) {
-                btnContainer.innerHTML = `<a href="read-book?id=${book.id}" class="block w-full text-center bg-indigo-600 text-white py-6 rounded-3xl font-black text-[10px] uppercase tracking-[0.4em] shadow-2xl shadow-indigo-100 hover:bg-slate-950 transition-all italic">Commencer la Lecture</a>`;
-            } else {
-                btnContainer.innerHTML = `<button class="w-full bg-slate-100 text-slate-400 py-6 rounded-3xl font-black text-[10px] uppercase tracking-widest cursor-not-allowed italic">Version Papier Uniquement</button>`;
-            }
-
-            document.getElementById('details-modal').classList.remove('hidden');
-            document.body.style.overflow = 'hidden';
-        }
-
-        function hideBookDetails() {
-            document.getElementById('details-modal').classList.add('hidden');
-            document.body.style.overflow = 'auto';
-        }
-
-        // Search & Filter Logic
-        const searchInput = document.getElementById('search-input');
-        const shelf = document.getElementById('book-shelf');
-        const cards = shelf.getElementsByClassName('book-card');
-
         function filterBooks(type) {
-            // Update UI buttons
-            document.querySelectorAll('.filter-btn').forEach(btn => {
-                btn.classList.remove('active', 'bg-indigo-600', 'text-white');
-                btn.classList.add('bg-white', 'text-gray-400', 'border-gray-100');
-            });
-            
-            const activeBtn = event.target;
-            activeBtn.classList.add('active', 'bg-indigo-600', 'text-white');
-            activeBtn.classList.remove('bg-white', 'text-gray-400', 'border-gray-100');
+            // UI Feedback: Desktop Tabs
+            document.querySelectorAll(".tab-btn").forEach(btn => btn.classList.remove("active"));
+            // UI Feedback: Mobile Pills
+            document.querySelectorAll(".pill-mobile").forEach(btn => btn.classList.remove("active"));
 
-            for (let card of cards) {
-                const cardType = card.dataset.type;
-                if (type === 'all' || cardType === type) {
-                    card.style.display = 'block';
-                } else {
-                    card.style.display = 'none';
-                }
+            if(event && event.currentTarget) {
+                event.currentTarget.classList.add("active");
             }
+            
+            const desktopCards = document.querySelectorAll(".desktop-card");
+            desktopCards.forEach(card => card.style.display = (type === 'all' || card.dataset.type === type) ? 'block' : 'none');
+            
+            const mobileCards = document.querySelectorAll(".mobile-card-item");
+            mobileCards.forEach(card => card.style.display = (type === 'all' || card.dataset.type === type) ? 'block' : 'none');
         }
 
-        searchInput.addEventListener('input', () => {
-            const query = searchInput.value.toLowerCase();
-            for (let card of cards) {
-                const title = card.dataset.title;
-                if (title.includes(query)) {
-                    card.style.display = 'block';
-                } else {
-                    card.style.display = 'none';
-                }
+        function showBookDetails(book) {
+            document.getElementById("modal-title").textContent = book.titre;
+            document.getElementById("modal-type").textContent = book.type;
+            document.getElementById("modal-cover").src = "uploads/" + book.couverture;
+            document.getElementById("modal-description").textContent = book.description || "UNE ŒUVRE MAGISTRALE À DÉCOUVRIR DANS VOTRE MÉDIATHÈQUE PRIVÉE.";
+            const btnContainer = document.getElementById("read-btn-container");
+            if(book.file_path) {
+                btnContainer.innerHTML = `<a href="read-book?id=${book.id}" class="inline-block bg-black text-white px-12 py-6 rounded-full font-black text-[12px] uppercase tracking-[0.4em] shadow-2xl hover:bg-blue-600 hover:-translate-y-1 transition-all italic">Lancer la lecture</a>`;
+            } else {
+                btnContainer.innerHTML = `<button class="inline-block bg-slate-100 text-slate-400 px-12 py-6 rounded-full font-black text-[12px] uppercase tracking-[0.4em] cursor-not-allowed italic">Version Physique Uniquement</button>`;
+            }
+            const modal = document.getElementById("details-modal");
+            if(window.innerWidth < 768) modal.classList.add('mobile-sheet');
+            else modal.classList.remove('mobile-sheet');
+            
+            modal.classList.remove("hidden");
+            document.body.style.overflow = "hidden";
+        }
+        function hideBookDetails() { document.getElementById("details-modal").classList.add("hidden"); document.body.style.overflow = "auto"; }
+
+        // Search logic
+        ["desktop-search", "mobile-search"].forEach(id => {
+            const input = document.getElementById(id);
+            if(input) {
+                input.addEventListener("input", (e) => {
+                    const query = e.target.value.toLowerCase();
+                    const cards = document.querySelectorAll(".desktop-card, .mobile-card-item");
+                    cards.forEach(card => card.style.display = card.dataset.title.includes(query) ? "block" : "none");
+                });
+            }
+        });
+
+        // Dropdown Toggle
+        const profileTrigger = document.getElementById('profile-trigger');
+        const profileDropdown = document.getElementById('profile-dropdown');
+
+        if(profileTrigger) {
+            profileTrigger.addEventListener('click', (e) => {
+                e.stopPropagation();
+                profileDropdown.classList.toggle('opacity-0');
+                profileDropdown.classList.toggle('scale-95');
+                profileDropdown.classList.toggle('pointer-events-none');
+            });
+
+            document.addEventListener('click', () => {
+                profileDropdown.classList.add('opacity-0');
+                profileDropdown.classList.add('scale-95');
+                profileDropdown.classList.add('pointer-events-none');
+            });
+        }
+
+        // Filter Bar Scroll Effect
+        window.addEventListener('scroll', () => {
+            const bar = document.getElementById('desktop-filter-bar');
+            if(window.scrollY > 150) {
+                bar.classList.add('border-slate-100', 'bg-white/90');
+                bar.classList.remove('bg-white/50');
+            } else {
+                bar.classList.remove('border-slate-100', 'bg-white/90');
+                bar.classList.add('bg-white/50');
             }
         });
     </script>

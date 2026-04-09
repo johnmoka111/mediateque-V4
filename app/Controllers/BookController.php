@@ -122,6 +122,27 @@ class BookController extends Controller {
         header('Location: library?msg=Ouvrage supprimé');
         exit;
     }
+    public function myFavorites() {
+        if (session_status() === PHP_SESSION_NONE) session_start();
+        if (!isset($_SESSION['member_id'])) {
+            header('Location: login'); exit;
+        }
+
+        $bookModel = new Book();
+        // Fetch strictly manual favorites for this screen
+        $stmt = $bookModel->db->prepare("
+            SELECT b.* 
+            FROM books b 
+            JOIN member_favorites mf ON mf.book_id = b.id 
+            WHERE mf.member_id = ? 
+            ORDER BY mf.created_at DESC
+        ");
+        $stmt->execute([$_SESSION['member_id']]);
+        $favorites = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+
+        $this->view('my_favorites', ['favorites' => $favorites]);
+    }
+
     public function readerPortal() {
         if (session_status() === PHP_SESSION_NONE) session_start();
         if (!isset($_SESSION['member_id'])) {
@@ -134,8 +155,59 @@ class BookController extends Controller {
 
         $bookModel = new Book();
         $books = $bookModel->getAll(100); // Plenty for digital shelf
+        $mostRead = $bookModel->getMostReadByType(8);
+        $myFavorites = $bookModel->getPersonalFavorites($_SESSION['member_id'], 6);
         
-        $this->view('reader_dashboard', ['books' => $books]);
+        $this->view('reader_dashboard', [
+            'books' => $books,
+            'mostRead' => $mostRead,
+            'myFavorites' => $myFavorites
+        ]);
+    }
+
+    public function logReadingTime() {
+        if (session_status() === PHP_SESSION_NONE) session_start();
+        if (!isset($_SESSION['member_id'])) {
+            $this->json(['status' => 'error', 'message' => 'Unauthorized']);
+            return;
+        }
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $bookId = (int)$_POST['book_id'];
+            $seconds = (int)$_POST['seconds'];
+            $currentPage = $_POST['current_page'] ?? null;
+            $totalPages = $_POST['total_pages'] ?? null;
+
+            if ($bookId && ($seconds > 0 || $currentPage !== null)) {
+                $bookModel = new Book();
+                $bookModel->logRead($bookId, $_SESSION['member_id'], $seconds, $currentPage, $totalPages);
+                $this->json(['status' => 'success']);
+                return;
+            }
+        }
+        $this->json(['status' => 'error', 'message' => 'Invalid data']);
+    }
+
+    public function toggleFavorite() {
+        if (session_status() === PHP_SESSION_NONE) session_start();
+        if (!isset($_SESSION['member_id'])) {
+            $this->json(['status' => 'error']); return;
+        }
+
+        $bookId = (int)($_POST['book_id'] ?? 0);
+        $action = $_POST['action'] ?? 'add';
+
+        if ($bookId) {
+            $bookModel = new Book();
+            if ($action === 'add') {
+                $bookModel->addFavorite($_SESSION['member_id'], $bookId);
+            } else {
+                $bookModel->removeFavorite($_SESSION['member_id'], $bookId);
+            }
+            $this->json(['status' => 'success']);
+            return;
+        }
+        $this->json(['status' => 'error']);
     }
 
     public function readBook() {
@@ -162,7 +234,10 @@ class BookController extends Controller {
         // Audit de lecture
         \App\Core\Audit::log("Lecture Livre", "Ouvrage: " . $book['titre']);
 
-        $this->view('read_book', ['book' => $book]);
+        // Check if favorite
+        $isFav = $bookModel->isFavorite($_SESSION['member_id'], $id);
+
+        $this->view('read_book', ['book' => $book, 'isFavorite' => $isFav]);
     }
 }
 ?>
